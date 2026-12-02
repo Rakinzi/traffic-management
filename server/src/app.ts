@@ -5,6 +5,7 @@ import { attachUser } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { carsRouter } from './routes/cars.js';
 import { clientsRouter } from './routes/clients.js';
+import { reportsRouter } from './routes/reports.js';
 import { tripsRouter } from './routes/trips.js';
 import { usersRouter } from './routes/users.js';
 
@@ -21,6 +22,7 @@ export function createApp(): Express {
   app.use('/api/users', usersRouter());
   app.use('/api/clients', clientsRouter());
   app.use('/api/trips', tripsRouter());
+  app.use('/api/reports', reportsRouter());
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
