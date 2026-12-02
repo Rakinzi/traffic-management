@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import helmet from 'helmet';
 import { attachUser } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
+import { carsRouter } from './routes/cars.js';
 
 export function createApp(): Express {
   const app = express();
@@ -13,6 +14,7 @@ export function createApp(): Express {
 
   app.use('/api', attachUser);
   app.use('/api/auth', authRouter());
+  app.use('/api/cars', carsRouter());
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
