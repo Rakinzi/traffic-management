@@ -5,6 +5,7 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import ChangePassword from '@/pages/ChangePassword'
 import Cars from '@/pages/admin/Cars'
 import Drivers from '@/pages/admin/Drivers'
+import Reports from '@/pages/admin/Reports'
 import MyTrips from '@/pages/driver/MyTrips'
 import NewTrip from '@/pages/driver/NewTrip'
 import Vehicles from '@/pages/driver/Vehicles'
@@ -27,7 +28,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/admin/cars" element={<Cars />} />
           <Route path="/admin/drivers" element={<Drivers />} />
-          {/* reports page is added in Task 10 */}
+          <Route path="/admin/reports" element={<Reports />} />
         </Route>
       </Route>
       <Route element={<ProtectedRoute role="driver" />}>
