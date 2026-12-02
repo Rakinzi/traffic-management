@@ -51,4 +51,38 @@ describe('DestinationInput', () => {
     expect(screen.getByLabelText('Destination')).toHaveValue('Econet Centers')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
+
+  it('tells the person what is happening instead of staying silent', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    mockApi({ 'GET /api/places': async () => { await gate; return { status: 200, body: { items: [] } } } })
+    render(<Harness />)
+    await userEvent.type(screen.getByLabelText('Destination'), 'Nowhere')
+    expect(await screen.findByText(/searching places/i)).toBeInTheDocument()
+    release()
+    expect(await screen.findByText(/no places found/i)).toBeInTheDocument()
+  })
+
+  it('says when place search is unavailable and keeps the typed text', async () => {
+    mockApi({ 'GET /api/places': () => ({ status: 502, body: { error: 'down' } }) })
+    render(<Harness />)
+    await userEvent.type(screen.getByLabelText('Destination'), 'Econet Centers')
+    expect(await screen.findByText(/place search is unavailable/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Destination')).toHaveValue('Econet Centers')
+  })
+
+  it('reports the picked place with coordinates, and clears it when the text is edited', async () => {
+    mockApi({ 'GET /api/places': () => ({ status: 200, body: { items: [{ label: 'Eastgate Mall, Harare', lat: -17.83, lon: 31.05 }] } }) })
+    const onPlace = vi.fn()
+    function H() {
+      const [v, setV] = useState('')
+      return <DestinationInput id="dest" value={v} onChange={setV} onPlace={onPlace} debounceMs={0} />
+    }
+    render(<H />)
+    await userEvent.type(screen.getByRole('combobox'), 'East')
+    await userEvent.click(await screen.findByRole('option', { name: /Eastgate/ }))
+    expect(onPlace).toHaveBeenLastCalledWith({ label: 'Eastgate Mall, Harare', lat: -17.83, lon: 31.05 })
+    await userEvent.type(screen.getByRole('combobox'), 'x')
+    expect(onPlace).toHaveBeenLastCalledWith(null)
+  })
 })

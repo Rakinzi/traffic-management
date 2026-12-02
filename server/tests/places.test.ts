@@ -57,7 +57,7 @@ describe('GET /api/places', () => {
   });
 
   it('answers 502 when the geocoder fails, so the form can fall back to typing', async () => {
-    fetchPlaces.mockRejectedValueOnce(new Error('down'));
+    fetchPlaces.mockRejectedValue(new Error('down'));
     const { agent } = await agentWithLogin(app, 'driver');
     const res = await agent.get('/api/places?q=Bulawayo');
     expect(res.status).toBe(502);
@@ -81,5 +81,18 @@ describe('GET /api/places', () => {
     expect(fetchPlaces).toHaveBeenCalledTimes(2);
     expect(new URL(String(fetchPlaces.mock.calls[1][0])).searchParams.has('bbox')).toBe(false);
     expect(res.body.items.length).toBeGreaterThan(0);
+  });
+
+  it('falls back to Nominatim when Photon is down, so suggestions are not silent', async () => {
+    fetchPlaces
+      .mockRejectedValueOnce(new Error('photon down'))
+      .mockResolvedValueOnce(ok([{ lat: '-17.83', lon: '31.05', display_name: 'Eastgate Mall, Harare, Zimbabwe' }]));
+    const { agent } = await agentWithLogin(app, 'driver');
+    const res = await agent.get('/api/places?q=Eastgate');
+    expect(res.status).toBe(200);
+    expect(res.body.items).toEqual([{ label: 'Eastgate Mall, Harare, Zimbabwe', lat: -17.83, lon: 31.05 }]);
+    const url = new URL(String(fetchPlaces.mock.calls[1][0]));
+    expect(url.hostname).toBe('nominatim.openstreetmap.org');
+    expect(url.searchParams.get('countrycodes')).toBe('zw');
   });
 });

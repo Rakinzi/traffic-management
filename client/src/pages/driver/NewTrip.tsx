@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
 import { ClientPicker, type ClientOption } from '@/components/ClientPicker'
-import { DestinationInput } from '@/components/DestinationInput'
+import { DestinationInput, type Place } from '@/components/DestinationInput'
+import { DestinationMap } from '@/components/DestinationMap'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -57,6 +58,7 @@ export default function NewTrip() {
     start: '',
     end: '',
   })
+  const [place, setPlace] = useState<Place | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -157,7 +159,20 @@ export default function NewTrip() {
         <Textarea id="desc" value={f.description} onChange={set('description')} />
       </Field>
       <Field id="dest" label="Destination">
-        <DestinationInput id="dest" value={f.destination} onChange={(destination) => setF((s) => ({ ...s, destination }))} />
+        <div className="space-y-3">
+          <DestinationInput
+            id="dest"
+            value={f.destination}
+            onChange={(destination) => setF((s) => ({ ...s, destination }))}
+            onPlace={setPlace}
+          />
+          {place && (
+            <DestinationMap
+              place={place}
+              onUseDistance={(km) => setF((s) => ({ ...s, end: String(startValue + Math.round(km)) }))}
+            />
+          )}
+        </div>
       </Field>
 
       <fieldset className="space-y-2">

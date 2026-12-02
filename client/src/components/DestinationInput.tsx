@@ -3,9 +3,13 @@ import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-interface Place {
+export interface Place {
   label: string
+  lat: number
+  lon: number
 }
+
+type Status = 'idle' | 'searching' | 'none' | 'error'
 
 /**
  * Free-text destination with optional OpenStreetMap suggestions. Typing always works; if place search is
@@ -15,14 +19,18 @@ export function DestinationInput({
   id,
   value,
   onChange,
+  onPlace,
   debounceMs = 400,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
+  /** The chosen suggestion with its coordinates, or null once the text is edited by hand. */
+  onPlace?: (place: Place | null) => void
   debounceMs?: number
 }) {
   const [items, setItems] = useState<Place[]>([])
+  const [status, setStatus] = useState<Status>('idle')
   const [active, setActive] = useState(-1)
   const typed = useRef(false)
   const listId = `${id}-places`
@@ -32,18 +40,22 @@ export function DestinationInput({
     // Only search for what the person typed, not for a value we filled in from a suggestion.
     if (!typed.current || q.length < 3) {
       setItems([])
+      setStatus('idle')
       return
     }
     let stale = false
+    setStatus('searching')
     const t = setTimeout(async () => {
       try {
         const res = await api<{ items: Place[] }>(`/api/places?${new URLSearchParams({ q })}`)
-        if (!stale) {
-          setItems(res.items)
-          setActive(-1)
-        }
+        if (stale) return
+        setItems(res.items)
+        setActive(-1)
+        setStatus(res.items.length ? 'idle' : 'none')
       } catch {
-        if (!stale) setItems([])
+        if (stale) return
+        setItems([])
+        setStatus('error')
       }
     }, debounceMs)
     return () => {
@@ -55,7 +67,9 @@ export function DestinationInput({
   const pick = (p: Place) => {
     typed.current = false
     setItems([])
+    setStatus('idle')
     onChange(p.label)
+    onPlace?.(p)
   }
   const open = items.length > 0
 
@@ -73,6 +87,7 @@ export function DestinationInput({
         onChange={(e) => {
           typed.current = true
           onChange(e.target.value)
+          onPlace?.(null)
         }}
         onKeyDown={(e) => {
           if (!open) return
@@ -90,6 +105,13 @@ export function DestinationInput({
           }
         }}
       />
+      {status !== 'idle' && !open && (
+        <p role="status" className="mt-1.5 text-sm text-muted-foreground">
+          {status === 'searching' && 'Searching places…'}
+          {status === 'none' && 'No places found. Keep typing the destination, or continue with what you have.'}
+          {status === 'error' && 'Place search is unavailable. Keep typing the destination.'}
+        </p>
+      )}
       {open && (
         <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-lg border bg-popover shadow-lg">
           <ul id={listId} role="listbox" aria-label="Suggested places">
