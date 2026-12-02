@@ -17,7 +17,7 @@ npm run install:all                   # once
 npm run dev                           # API on :4000 and the app on http://localhost:5173
 ```
 
-`npm start` is the same as `npm run dev`. The API seeds an admin on first start, and the app proxies `/api` to it.
+The API seeds an admin on first start, and the app proxies `/api` to it.
 Set `UPLOAD_DIR` in `server/.env` for car photos (default `./uploads`, git-ignored).
 
 ## What it does
