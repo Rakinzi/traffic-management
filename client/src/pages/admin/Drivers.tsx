@@ -12,7 +12,7 @@ const columns: Column<Driver>[] = [
   { header: 'Name', cell: (d) => <span className="font-medium">{d.name}</span> },
   { header: 'Username', cell: (d) => <span className="font-mono">{d.username}</span> },
   { header: 'Role', cell: (d) => (d.role === 'admin' ? 'Administrator' : 'Driver') },
-  { header: 'Status', cell: (d) => <StatusBadge active={d.isActive} /> },
+  { header: 'Status', cell: (d) => <StatusBadge active={d.isActive} />, badge: true },
 ]
 
 export default function Drivers() {
@@ -44,7 +44,7 @@ export default function Drivers() {
           </Button>
         }
         actions={(d) => (
-          <div className="flex justify-end gap-1">
+          <div className="flex items-center justify-end gap-1">
             <Button variant="ghost" size="icon" aria-label={`Reset password for ${d.name}`} onClick={() => setResetTarget(d)}>
               <KeyRound />
             </Button>

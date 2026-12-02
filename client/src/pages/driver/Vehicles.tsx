@@ -22,7 +22,7 @@ export default function Vehicles() {
       </div>
 
       {isPending ? (
-        <div role="status" aria-label="Loading" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div role="status" aria-label="Loading" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-40" />
           ))}
@@ -37,7 +37,7 @@ export default function Vehicles() {
       ) : data.items.length === 0 ? (
         <p className="text-muted-foreground">No vehicles are available right now.</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
           {data.items.map((c) => (
             <Card key={c._id}>
               <CardContent className="flex flex-col items-center gap-3 text-center">

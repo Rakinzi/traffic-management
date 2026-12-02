@@ -6,12 +6,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, type Paginated } from '@/lib/api'
+import { usePhone } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 export interface Column<T> {
   header: string
   cell: (row: T) => ReactNode
   className?: string
+  /** On phones, shown top right of the card instead of as a labelled line. */
+  badge?: boolean
 }
 
 type StatusFilter = 'all' | 'active' | 'inactive'
@@ -38,6 +41,7 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
   const [status, setStatus] = useState<StatusFilter>('all')
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
+  const phone = usePhone()
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -67,9 +71,9 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
           onChange={(e) => setSearch(e.target.value)}
           placeholder={searchPlaceholder ?? 'Search…'}
           aria-label="Search"
-          className="max-w-xs"
+          className="w-full md:max-w-xs"
         />
-        <div className="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Status filter">
+        <div className="grid flex-1 grid-cols-3 gap-1 rounded-lg bg-muted p-1 md:flex md:flex-none" role="group" aria-label="Status filter">
           {FILTERS.map((f) => (
             <Button
               key={f.value}
@@ -85,7 +89,7 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
             </Button>
           ))}
         </div>
-        <div className="ml-auto">{toolbar}</div>
+        <div className="w-full md:ml-auto md:w-auto [&>*]:max-md:w-full">{toolbar}</div>
       </div>
 
       {query.isPending ? (
@@ -97,6 +101,37 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
             Try again
           </LoadingButton>
         </div>
+      ) : phone ? (
+        <ul className={cn('space-y-3 transition-opacity', query.isFetching && 'opacity-60')}>
+          {query.data.items.length === 0 ? (
+            <li className="rounded-lg border bg-card py-10 text-center text-muted-foreground">Nothing matches these filters.</li>
+          ) : (
+            query.data.items.map((row) => {
+              const [title, ...rest] = columns
+              const badge = rest.find((c) => c.badge)
+              const details = rest.filter((c) => !c.badge)
+              return (
+                <li key={rowKey(row)} className="rounded-lg border bg-card p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 text-base">{title.cell(row)}</div>
+                    {badge && <div className="shrink-0">{badge.cell(row)}</div>}
+                  </div>
+                  {details.length > 0 && (
+                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                      {details.map((c) => (
+                        <div key={c.header} className="contents">
+                          <dt className="text-muted-foreground">{c.header}</dt>
+                          <dd className="min-w-0 truncate text-right">{c.cell(row)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {actions && <div className="mt-3 border-t pt-3">{actions(row)}</div>}
+                </li>
+              )
+            })
+          )}
+        </ul>
       ) : (
         <div className={cn('rounded-lg border bg-card transition-opacity', query.isFetching && 'opacity-60')}>
           <Table>

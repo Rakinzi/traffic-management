@@ -9,5 +9,6 @@ const statusChangeSchema = new Schema({
   at: { type: Date, default: Date.now },
 });
 statusChangeSchema.index({ entityType: 1, entityId: 1, at: -1 });
+statusChangeSchema.index({ at: -1 });
 
 export const StatusChange = model('StatusChange', statusChangeSchema);

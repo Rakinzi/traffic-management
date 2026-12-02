@@ -136,3 +136,24 @@
     @apply font-sans;
     }
 }
+/* Touch devices (phones and tablets): 44px minimum targets, without changing desktop density. */
+@media (pointer: coarse) {
+  [data-slot="button"],
+  [data-slot="input"],
+  [data-slot="select-trigger"] {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"][data-size="icon"],
+  [data-slot="button"].size-11 {
+    min-width: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

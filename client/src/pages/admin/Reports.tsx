@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, ApiError } from '@/lib/api'
+import { usePhone } from '@/lib/useMediaQuery'
 
 interface Row {
   id: string
@@ -30,6 +31,7 @@ export default function Reports() {
   const [ranGroupBy, setRanGroupBy] = useState<'driver' | 'car'>('driver')
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const phone = usePhone()
 
   async function run() {
     setError(null)
@@ -61,7 +63,7 @@ export default function Reports() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 rounded-lg border bg-card p-4">
+      <div className="grid grid-cols-2 items-end gap-3 rounded-lg border bg-card p-4 md:flex md:flex-wrap md:gap-4">
         <div className="space-y-1.5">
           <Label htmlFor="from">From</Label>
           <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -70,9 +72,9 @@ export default function Reports() {
           <Label htmlFor="to">To</Label>
           <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
-        <div className="space-y-1.5">
+        <div className="col-span-2 space-y-1.5 md:col-span-1">
           <span className="text-sm font-medium">Group by</span>
-          <div className="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Group by">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 md:flex" role="group" aria-label="Group by">
             {(['driver', 'car'] as const).map((g) => (
               <Button key={g} size="sm" variant={groupBy === g ? 'default' : 'ghost'} aria-pressed={groupBy === g} onClick={() => setGroupBy(g)}>
                 {g === 'driver' ? 'Driver' : 'Car'}
@@ -80,7 +82,7 @@ export default function Reports() {
             ))}
           </div>
         </div>
-        <LoadingButton loading={running} onClick={run}>
+        <LoadingButton className="col-span-2 md:col-span-1" loading={running} onClick={run}>
           Run report
         </LoadingButton>
       </div>
@@ -97,6 +99,30 @@ export default function Reports() {
         <p className="text-muted-foreground">Choose a date range and run the report.</p>
       ) : rows.length === 0 ? (
         <p className="text-muted-foreground">No trips in that range.</p>
+      ) : phone ? (
+        <div className="space-y-3">
+          <ul className="space-y-3">
+            {rows.map((r) => (
+              <li key={r.id} className="rounded-lg border bg-card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{r.name}</p>
+                    <p className="font-mono text-sm text-muted-foreground">{r.plate ?? r.username}</p>
+                  </div>
+                  <StatusBadge active={r.isActive} />
+                </div>
+                <p className="mt-2 flex justify-between font-mono text-sm">
+                  <span>{r.trips} trips</span>
+                  <span>{r.distance.toLocaleString()} km</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="flex justify-between rounded-lg bg-muted px-4 py-3 font-medium">
+            <span>Total</span>
+            <span className="font-mono">{total.toLocaleString()} km</span>
+          </p>
+        </div>
       ) : (
         <div className="rounded-lg border bg-card">
           <Table>

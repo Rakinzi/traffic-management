@@ -17,11 +17,11 @@ interface AuthState {
   refresh: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthState | null>(null)
+export const AuthContext = createContext<AuthState | null>(null)
 
 export function homeFor(user: AuthUser): string {
   if (user.mustChangePassword) return '/change-password'
-  return user.role === 'admin' ? '/admin/cars' : '/vehicles'
+  return user.role === 'admin' ? '/admin' : '/dashboard'
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

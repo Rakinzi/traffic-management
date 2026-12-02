@@ -4,8 +4,10 @@ import { AppShell } from '@/components/AppShell'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import ChangePassword from '@/pages/ChangePassword'
 import Cars from '@/pages/admin/Cars'
+import AdminDashboard from '@/pages/admin/Dashboard'
 import Drivers from '@/pages/admin/Drivers'
 import Reports from '@/pages/admin/Reports'
+import DriverDashboard from '@/pages/driver/Dashboard'
 import MyTrips from '@/pages/driver/MyTrips'
 import NewTrip from '@/pages/driver/NewTrip'
 import Vehicles from '@/pages/driver/Vehicles'
@@ -26,6 +28,7 @@ export default function App() {
       </Route>
       <Route element={<ProtectedRoute role="admin" />}>
         <Route element={<AppShell />}>
+          <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/cars" element={<Cars />} />
           <Route path="/admin/drivers" element={<Drivers />} />
           <Route path="/admin/reports" element={<Reports />} />
@@ -33,6 +36,7 @@ export default function App() {
       </Route>
       <Route element={<ProtectedRoute role="driver" />}>
         <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<DriverDashboard />} />
           <Route path="/vehicles" element={<Vehicles />} />
           <Route path="/trips/new" element={<NewTrip />} />
           <Route path="/trips" element={<MyTrips />} />

@@ -12,7 +12,7 @@ const columns: Column<Car>[] = [
   { header: 'Name', cell: (c) => <span className="font-medium">{c.name}</span> },
   { header: 'Plate', cell: (c) => <span className="font-mono">{c.plate}</span> },
   { header: 'Mileage', cell: (c) => <span className="font-mono">{c.currentMileage.toLocaleString()} km</span> },
-  { header: 'Status', cell: (c) => <StatusBadge active={c.isActive} /> },
+  { header: 'Status', cell: (c) => <StatusBadge active={c.isActive} />, badge: true },
 ]
 
 export default function Cars() {
@@ -43,7 +43,7 @@ export default function Cars() {
           </Button>
         }
         actions={(c) => (
-          <div className="flex justify-end gap-1">
+          <div className="flex items-center justify-end gap-1">
             <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={() => setFormTarget(c)}>
               <Pencil />
             </Button>

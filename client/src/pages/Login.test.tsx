@@ -24,8 +24,8 @@ function renderLogin() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/admin/cars" element={<div>ADMIN HOME</div>} />
-          <Route path="/vehicles" element={<div>DRIVER HOME</div>} />
+          <Route path="/admin" element={<div>ADMIN HOME</div>} />
+          <Route path="/dashboard" element={<div>DRIVER HOME</div>} />
           <Route path="/change-password" element={<div>CHANGE PASSWORD</div>} />
         </Routes>
       </AuthProvider>

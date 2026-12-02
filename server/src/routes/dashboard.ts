@@ -1,0 +1,146 @@
+import { Router } from 'express';
+import mongoose from 'mongoose';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+import { Car } from '../models/car.js';
+import { StatusChange } from '../models/statusChange.js';
+import { Trip } from '../models/trip.js';
+import { User } from '../models/user.js';
+
+const distanceExpr = { $subtract: ['$endMileage', '$startMileage'] };
+
+function monthBounds(now = new Date()) {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  return {
+    previous: new Date(Date.UTC(y, m - 1, 1)),
+    start: new Date(Date.UTC(y, m, 1)),
+    next: new Date(Date.UTC(y, m + 1, 1)),
+  };
+}
+
+async function sumRange(from: Date, to: Date, extra: Record<string, unknown> = {}) {
+  const [row] = await Trip.aggregate([
+    { $match: { ...extra, date: { $gte: from, $lt: to } } },
+    { $group: { _id: null, trips: { $sum: 1 }, distance: { $sum: distanceExpr } } },
+  ]);
+  return { trips: (row?.trips as number) ?? 0, distance: (row?.distance as number) ?? 0 };
+}
+
+type TripDoc = {
+  _id: mongoose.Types.ObjectId;
+  date: Date;
+  destination: string;
+  startMileage: number;
+  endMileage: number;
+  driverId?: { name?: string } | null;
+  carId?: { name?: string; plate?: string; isActive?: boolean } | null;
+};
+
+function tripRow(t: TripDoc) {
+  return {
+    id: String(t._id),
+    date: t.date,
+    destination: t.destination,
+    distance: t.endMileage - t.startMileage,
+    driver: { name: t.driverId?.name ?? 'Unknown' },
+    car: {
+      name: t.carId?.name ?? 'Unknown',
+      plate: t.carId?.plate ?? '',
+      isActive: t.carId?.isActive ?? false,
+    },
+  };
+}
+
+async function recentTrips(filter: Record<string, unknown>, limit: number) {
+  const docs = await Trip.find(filter)
+    .sort({ date: -1, _id: -1 })
+    .limit(limit)
+    .populate('driverId', 'name')
+    .populate('carId', 'name plate isActive')
+    .lean();
+  return (docs as unknown as TripDoc[]).map(tripRow);
+}
+
+export function dashboardRouter(): Router {
+  const router = Router();
+  router.use(requireAuth);
+
+  router.get('/admin', requireRole('admin'), async (_req, res) => {
+    const { previous, start, next } = monthBounds();
+
+    const [carsActive, carsInactive, driversActive, driversInactive, month, last, topCars, trips, changes] =
+      await Promise.all([
+        Car.countDocuments({ isActive: true }),
+        Car.countDocuments({ isActive: false }),
+        User.countDocuments({ role: 'driver', isActive: true }),
+        User.countDocuments({ role: 'driver', isActive: false }),
+        sumRange(start, next),
+        sumRange(previous, start),
+        Trip.aggregate([
+          { $match: { date: { $gte: start, $lt: next } } },
+          { $group: { _id: '$carId', trips: { $sum: 1 }, distance: { $sum: distanceExpr } } },
+          { $sort: { distance: -1 } },
+          { $limit: 6 },
+          { $lookup: { from: 'cars', localField: '_id', foreignField: '_id', as: 'car' } },
+          { $unwind: '$car' },
+          {
+            $project: {
+              _id: 0,
+              id: '$_id',
+              name: '$car.name',
+              plate: '$car.plate',
+              isActive: '$car.isActive',
+              trips: 1,
+              distance: 1,
+            },
+          },
+        ]),
+        recentTrips({}, 8),
+        StatusChange.find().sort({ at: -1 }).limit(6).lean(),
+      ]);
+
+    const ids = (type: 'user' | 'car') => changes.filter((c) => c.entityType === type).map((c) => c.entityId);
+    const actorIds = changes.map((c) => c.changedBy);
+    const [users, cars] = await Promise.all([
+      User.find({ _id: { $in: [...ids('user'), ...actorIds] } }, 'name').lean(),
+      Car.find({ _id: { $in: ids('car') } }, 'name').lean(),
+    ]);
+    const userName = new Map(users.map((u) => [String(u._id), u.name]));
+    const carName = new Map(cars.map((c) => [String(c._id), c.name]));
+
+    res.json({
+      cars: { active: carsActive, inactive: carsInactive },
+      drivers: { active: driversActive, inactive: driversInactive },
+      month: { trips: month.trips, distance: month.distance, previousDistance: last.distance },
+      topCars,
+      recentTrips: trips,
+      recentChanges: changes.map((c) => ({
+        id: String(c._id),
+        entityType: c.entityType,
+        entityName: (c.entityType === 'car' ? carName : userName).get(String(c.entityId)) ?? 'Unknown',
+        active: c.active,
+        reason: c.reason ?? null,
+        at: c.at,
+        changedBy: { name: userName.get(String(c.changedBy)) ?? 'Unknown' },
+      })),
+    });
+  });
+
+  router.get('/driver', async (req, res) => {
+    const driverId = new mongoose.Types.ObjectId(req.user!.id);
+    const { start, next } = monthBounds();
+    const [month, all, recent] = await Promise.all([
+      sumRange(start, next, { driverId }),
+      sumRange(new Date(0), new Date(8.64e15), { driverId }),
+      recentTrips({ driverId }, 5),
+    ]);
+    res.json({
+      month,
+      totalMileage: all.distance,
+      lastTrip: recent[0] ?? null,
+      recentTrips: recent,
+    });
+  });
+
+  return router;
+}
