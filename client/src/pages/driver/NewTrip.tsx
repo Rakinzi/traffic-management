@@ -64,7 +64,7 @@ export default function NewTrip() {
 
   if (isPending) {
     return (
-      <div role="status" aria-label="Loading" className="mx-auto max-w-2xl space-y-3">
+      <div role="status" aria-label="Loading" className="max-w-3xl space-y-3">
         <Skeleton className="h-10 w-1/2" />
         <Skeleton className="h-72 w-full" />
       </div>
@@ -73,7 +73,7 @@ export default function NewTrip() {
 
   if (!car) {
     return (
-      <Card className="mx-auto max-w-md">
+      <Card className="max-w-md">
         <CardContent className="space-y-3 text-center">
           <p>That vehicle is no longer available.</p>
           <Button onClick={() => navigate('/vehicles')}>Choose another vehicle</Button>
@@ -134,7 +134,7 @@ export default function NewTrip() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mx-auto max-w-2xl space-y-5">
+    <form onSubmit={onSubmit} noValidate className="max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Record a journey</h1>
         <p className="text-sm text-muted-foreground">

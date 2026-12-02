@@ -80,7 +80,7 @@ export default function Reports() {
   const total = rows?.reduce((sum, r) => sum + r.distance, 0) ?? 0
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Mileage report</h1>
         <p className="text-sm text-muted-foreground">

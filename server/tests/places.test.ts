@@ -63,4 +63,23 @@ describe('GET /api/places', () => {
     expect(res.status).toBe(502);
     expect(res.body.error).toMatch(/type the destination/i);
   });
+
+  it('searches Zimbabwe first, biased to Harare', async () => {
+    const { agent } = await agentWithLogin(app, 'driver');
+    await agent.get('/api/places?q=Eastgate');
+    const url = new URL(String(fetchPlaces.mock.calls[0][0]));
+    expect(url.searchParams.get('bbox')).toBe('25.2,-22.5,33.1,-15.6');
+    expect(url.searchParams.get('lat')).toBe('-17.83');
+    expect(url.searchParams.get('lon')).toBe('31.05');
+    expect(fetchPlaces).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to a worldwide search only when Zimbabwe has no match', async () => {
+    fetchPlaces.mockResolvedValueOnce(ok({ features: [] })).mockResolvedValueOnce(ok(photon));
+    const { agent } = await agentWithLogin(app, 'driver');
+    const res = await agent.get('/api/places?q=Beira');
+    expect(fetchPlaces).toHaveBeenCalledTimes(2);
+    expect(new URL(String(fetchPlaces.mock.calls[1][0])).searchParams.has('bbox')).toBe(false);
+    expect(res.body.items.length).toBeGreaterThan(0);
+  });
 });

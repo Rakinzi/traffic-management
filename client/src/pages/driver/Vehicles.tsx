@@ -15,7 +15,7 @@ export default function Vehicles() {
   })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Select a vehicle</h1>
         <p className="text-sm text-muted-foreground">Pick the car you are using to record a journey.</p>

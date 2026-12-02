@@ -8,7 +8,7 @@ export function ProtectedRoute({ role }: { role?: 'admin' | 'driver' }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl space-y-3 p-6" role="status" aria-label="Loading">
+      <div className="space-y-3 p-6" role="status" aria-label="Loading">
         <Skeleton className="h-10 w-1/3" />
         <Skeleton className="h-64 w-full" />
       </div>
