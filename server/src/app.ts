@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { attachUser } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { carsRouter } from './routes/cars.js';
+import { usersRouter } from './routes/users.js';
 
 export function createApp(): Express {
   const app = express();
@@ -15,6 +16,7 @@ export function createApp(): Express {
   app.use('/api', attachUser);
   app.use('/api/auth', authRouter());
   app.use('/api/cars', carsRouter());
+  app.use('/api/users', usersRouter());
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });

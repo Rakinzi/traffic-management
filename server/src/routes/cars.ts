@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Car } from '../models/car.js';
+import { addStatusRoutes } from './statusRoutes.js';
 import { escapeRegex, paginated, parseListQuery, statusFilter } from '../services/pagination.js';
 
 const createSchema = z.object({
@@ -75,5 +76,6 @@ export function carsRouter(): Router {
     }
   });
 
+  addStatusRoutes(router, 'car', (doc) => doc);
   return router;
 }
