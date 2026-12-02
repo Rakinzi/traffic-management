@@ -12,11 +12,22 @@ reactivate cars and drivers** while their historical trips and reports are prese
 Needs Node 20+ and a MongoDB on `127.0.0.1:27017` (a standalone `mongod` is fine).
 
 ```bash
-cd server && cp .env.example .env     # set JWT_SECRET (16+ chars)
-npm install && npm run dev            # API on :4000, seeds an admin on first start
-
-cd client && npm install && npm run dev   # http://localhost:5173, proxies /api to :4000
+cp server/.env.example server/.env    # set JWT_SECRET (16+ chars)
+npm run install:all                   # once
+npm run dev                           # API on :4000 and the app on http://localhost:5173
 ```
+
+`npm start` is the same as `npm run dev`. The API seeds an admin on first start, and the app proxies `/api` to it.
+Set `UPLOAD_DIR` in `server/.env` for car photos (default `./uploads`, git-ignored).
+
+## What it does
+
+- Drivers: record trips (start and end mileage, client, job number, fuel), pick a car with a photo, and see every trip
+  in My trips with a detail view. New trips show a map of the destination and the road distance, from OpenStreetMap,
+  OSRM and Photon (free, no keys), with place suggestions that start in Zimbabwe.
+- Admins: manage cars (with photos) and drivers, browse every trip on the Trips page, see charts on the dashboard and
+  download mileage reports as PDF.
+- Lists are paged, and the app installs as a PWA.
 
 The first admin is created from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `server/.env` and must choose a new password
 at first sign-in. In production the API refuses to start with the default or a short (<12) admin password.
@@ -34,8 +45,8 @@ four cars, clients and a trip. The accounts are listed in `server/scripts/dev-se
 ## Tests
 
 ```bash
-cd server && npm test     # needs the local mongod; each test file uses a throwaway database
-cd client && npm test
+npm test                  # both suites; the server needs the local mongod and each test file uses a throwaway database
+# or run one: cd server && npm test, cd client && npm test
 ```
 
 ## How deactivation works
@@ -51,6 +62,9 @@ cd client && npm test
 
 `render.yaml` defines one web service that builds the client and API and serves both. Set `MONGODB_URI` and
 `ADMIN_PASSWORD` (12+ characters) in the dashboard.
+
+Car photos are files on disk. Render's disk is wiped on each deploy, so attach a persistent disk and point
+`UPLOAD_DIR` at it (or move photos to object storage) before relying on them in production.
 
 ## Still to do
 
