@@ -29,7 +29,7 @@ export function AppShell() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b bg-card/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-          <img src={logo} alt="Dicomm" className="h-6 w-auto" />
+          <img src={logo} alt="Dicomm" className="h-6 w-auto dark:rounded-md dark:bg-white dark:px-2 dark:py-1" />
           <nav className="flex flex-1 gap-1" aria-label="Main">
             {NAV[user.role].map((n) => (
               <NavLink

@@ -38,7 +38,7 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center gap-2">
-          <img src={logo} alt="Dicomm" className="h-8 w-auto" />
+          <img src={logo} alt="Dicomm" className="h-8 w-auto dark:rounded-md dark:bg-white dark:px-2.5 dark:py-1.5" />
           <h1 className="text-xl font-semibold">Fleet Logbook</h1>
         </CardHeader>
         <CardContent>

@@ -21,6 +21,16 @@ cd client && npm install && npm run dev   # http://localhost:5173, proxies /api 
 The first admin is created from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `server/.env` and must choose a new password
 at first sign-in. In production the API refuses to start with the default or a short (<12) admin password.
 
+## Try it with sample data
+
+```bash
+cd server
+JWT_SECRET=dev-jwt-secret-dev-jwt-secret MONGODB_URI=mongodb://127.0.0.1:27017/fleet_dev npx tsx scripts/dev-seed.ts
+```
+
+This wipes and fills `fleet_dev` (local only, refuses production) with a dev admin, a dev driver, an inactive driver,
+four cars, clients and a trip. The accounts are listed in `server/scripts/dev-seed.ts`.
+
 ## Tests
 
 ```bash
