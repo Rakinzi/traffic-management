@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { History, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { CarFormDialog, type Car } from '@/components/admin/CarFormDialog'
+import { CarPhoto } from '@/components/CarPhoto'
 import { EntityTable, type Column } from '@/components/admin/EntityTable'
 import { HistorySheet } from '@/components/admin/HistorySheet'
 import { StatusBadge } from '@/components/admin/StatusBadge'
@@ -9,7 +10,15 @@ import { StatusDialog } from '@/components/admin/StatusDialog'
 import { Button } from '@/components/ui/button'
 
 const columns: Column<Car>[] = [
-  { header: 'Name', cell: (c) => <span className="font-medium">{c.name}</span> },
+  {
+    header: 'Name',
+    cell: (c) => (
+      <span className="flex items-center gap-3">
+        <CarPhoto car={c} className="size-10 rounded-md" />
+        <span className="font-medium">{c.name}</span>
+      </span>
+    ),
+  },
   { header: 'Plate', cell: (c) => <span className="font-mono">{c.plate}</span> },
   { header: 'Mileage', cell: (c) => <span className="font-mono">{c.currentMileage.toLocaleString()} km</span> },
   { header: 'Status', cell: (c) => <StatusBadge active={c.isActive} />, badge: true },

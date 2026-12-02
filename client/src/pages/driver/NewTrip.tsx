@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
 import { ClientPicker, type ClientOption } from '@/components/ClientPicker'
+import { DestinationInput } from '@/components/DestinationInput'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -156,7 +157,7 @@ export default function NewTrip() {
         <Textarea id="desc" value={f.description} onChange={set('description')} />
       </Field>
       <Field id="dest" label="Destination">
-        <Input id="dest" value={f.destination} onChange={set('destination')} />
+        <DestinationInput id="dest" value={f.destination} onChange={(destination) => setF((s) => ({ ...s, destination }))} />
       </Field>
 
       <fieldset className="space-y-2">

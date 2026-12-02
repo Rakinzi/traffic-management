@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Car as CarIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
+import { CarPhoto } from '@/components/CarPhoto'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -41,7 +41,7 @@ export default function Vehicles() {
           {data.items.map((c) => (
             <Card key={c._id}>
               <CardContent className="flex flex-col items-center gap-3 text-center">
-                <CarIcon className="size-10 text-muted-foreground" aria-hidden="true" />
+                <CarPhoto car={c} className="aspect-[4/3] w-full rounded-md" />
                 <div>
                   <p className="font-medium">{c.name}</p>
                   <p className="font-mono text-sm text-muted-foreground">{c.plate}</p>

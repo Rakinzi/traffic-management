@@ -18,8 +18,9 @@ export async function api<T = unknown>(path: string, init: ApiInit = {}): Promis
   const res = await fetch(path, {
     credentials: 'include',
     ...rest,
-    headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    headers: { ...(body !== undefined ? { 'Content-Type': body instanceof Blob ? body.type : 'application/json' } : {}), ...headers },
+    // A File or Blob is sent as-is (photo uploads); anything else is JSON.
+    body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
   })
   const text = await res.text()
   const data = text ? JSON.parse(text) : null

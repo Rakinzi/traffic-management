@@ -2,11 +2,13 @@ import cookieParser from 'cookie-parser';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
+import { diskImageStore, type ImageStore } from './services/imageStore.js';
 import { attachUser } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { carsRouter } from './routes/cars.js';
 import { clientsRouter } from './routes/clients.js';
 import { dashboardRouter } from './routes/dashboard.js';
+import { placesRouter } from './routes/places.js';
 import { reportsRouter } from './routes/reports.js';
 import { tripsRouter } from './routes/trips.js';
 import { usersRouter } from './routes/users.js';
@@ -14,6 +16,10 @@ import { usersRouter } from './routes/users.js';
 export interface AppOptions {
   /** Built client directory; when set, it is served with an SPA fallback. */
   staticDir?: string;
+  /** Where car photos are kept. Defaults to UPLOAD_DIR (or ./uploads) on local disk. */
+  imageStore?: ImageStore;
+  /** Fetch used for destination search; replaced in tests. */
+  placesFetch?: typeof fetch;
 }
 
 export function createApp(options: AppOptions = {}): Express {
@@ -25,12 +31,13 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use('/api', attachUser);
   app.use('/api/auth', authRouter());
-  app.use('/api/cars', carsRouter());
+  app.use('/api/cars', carsRouter(options.imageStore ?? diskImageStore(process.env.UPLOAD_DIR ?? './uploads')));
   app.use('/api/users', usersRouter());
   app.use('/api/clients', clientsRouter());
   app.use('/api/trips', tripsRouter());
   app.use('/api/reports', reportsRouter());
   app.use('/api/dashboard', dashboardRouter());
+  app.use('/api/places', placesRouter(options.placesFetch ?? fetch));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });

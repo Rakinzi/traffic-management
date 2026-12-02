@@ -21,7 +21,7 @@ export function mockApi(routes: Record<string, MockHandler>) {
         method,
         path: u.pathname,
         search: u.searchParams,
-        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        body: init?.body instanceof Blob ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined,
       }
       calls.push(call)
       const handler = routes[`${method} ${u.pathname}`]

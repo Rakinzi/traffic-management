@@ -6,6 +6,8 @@ const carSchema = new Schema(
     plate: { type: String, required: true, unique: true, uppercase: true, trim: true },
     currentMileage: { type: Number, default: 0, min: 0 },
     isActive: { type: Boolean, default: true, index: true },
+    // Set when a photo exists; the file itself lives in the image store. Used to bust browser caches.
+    imageVersion: { type: Number },
   },
   { timestamps: true },
 );
