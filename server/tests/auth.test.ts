@@ -95,4 +95,18 @@ describe('auth', () => {
     const short = await agent.post('/api/auth/change-password').send({ currentPassword: 'Passw0rd!x', newPassword: 'short' });
     expect(short.status).toBe(422);
   });
+
+  it('changing the password signs out other sessions but keeps the current one', async () => {
+    const { user, password } = await makeUser('driver');
+    const a = request.agent(app);
+    const b = request.agent(app);
+    await a.post('/api/auth/login').send({ username: user.username, password });
+    await b.post('/api/auth/login').send({ username: user.username, password });
+    const change = await a
+      .post('/api/auth/change-password')
+      .send({ currentPassword: password, newPassword: 'BrandNewPass1' });
+    expect(change.status).toBe(200);
+    expect((await a.get('/api/auth/me')).status).toBe(200);
+    expect((await b.get('/api/auth/me')).status).toBe(401);
+  });
 });

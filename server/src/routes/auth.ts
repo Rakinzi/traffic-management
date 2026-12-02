@@ -34,7 +34,7 @@ export function authRouter(): Router {
     const user = await User.findOne({ $or: [{ username: id }, { email: id }] });
     const ok = await argon2.verify(user?.passwordHash ?? dummyHash, parsed.data.password).catch(() => false);
     if (!user || !ok || !user.isActive) return void res.status(401).json(GENERIC_LOGIN_ERROR);
-    res.cookie(SESSION_COOKIE, signSession(String(user._id)), sessionCookieOptions);
+    res.cookie(SESSION_COOKIE, signSession(String(user._id), user.tokenVersion), sessionCookieOptions);
     res.json(publicUser(user));
   });
 
@@ -56,7 +56,9 @@ export function authRouter(): Router {
     if (!ok) return void res.status(401).json({ error: 'Current password is incorrect' });
     user!.passwordHash = await argon2.hash(parsed.data.newPassword);
     user!.mustChangePassword = false;
+    user!.tokenVersion += 1;
     await user!.save();
+    res.cookie(SESSION_COOKIE, signSession(String(user!._id), user!.tokenVersion), sessionCookieOptions);
     res.json({ ok: true });
   });
 

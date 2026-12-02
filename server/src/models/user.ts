@@ -9,6 +9,8 @@ const userSchema = new Schema(
     role: { type: String, enum: ['driver', 'admin'], required: true, default: 'driver' },
     isActive: { type: Boolean, default: true, index: true },
     mustChangePassword: { type: Boolean, default: false },
+    // Bumped whenever the password changes; sessions carrying an older value are rejected.
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

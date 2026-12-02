@@ -21,8 +21,8 @@ declare global {
   }
 }
 
-export function signSession(userId: string): string {
-  return jwt.sign({}, config.jwtSecret, { subject: userId, expiresIn: `${SESSION_HOURS}h` });
+export function signSession(userId: string, tokenVersion: number): string {
+  return jwt.sign({ tv: tokenVersion }, config.jwtSecret, { subject: userId, expiresIn: `${SESSION_HOURS}h` });
 }
 
 export const sessionCookieOptions = {
@@ -43,13 +43,16 @@ export const attachUser: RequestHandler = async (req, res, next) => {
     const token = req.cookies?.[SESSION_COOKIE];
     if (!token) return next();
     let sub: string | undefined;
+    let tv = 0;
     try {
-      sub = jwt.verify(token, config.jwtSecret).sub as string | undefined;
+      const payload = jwt.verify(token, config.jwtSecret) as jwt.JwtPayload;
+      sub = payload.sub;
+      tv = typeof payload.tv === 'number' ? payload.tv : 0;
     } catch {
       return next();
     }
-    const user = sub ? await User.findById(sub).select('role isActive mustChangePassword') : null;
-    if (!user || !user.isActive) return next();
+    const user = sub ? await User.findById(sub).select('role isActive mustChangePassword tokenVersion') : null;
+    if (!user || !user.isActive || user.tokenVersion !== tv) return next();
     req.user = { id: String(user._id), role: user.role, mustChangePassword: user.mustChangePassword };
     if (user.mustChangePassword && !req.path.startsWith('/auth/')) {
       return void res
