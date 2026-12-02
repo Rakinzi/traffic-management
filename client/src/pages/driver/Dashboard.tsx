@@ -1,17 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
+import { BarChart } from '@/components/BarChart'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Panel } from '@/components/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { buttonVariants } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { km, shortDate } from '@/lib/format'
+import { monthBars, type MonthPoint } from '@/lib/series'
 import { cn } from '@/lib/utils'
 
 interface DriverDashboard {
   month: { trips: number; distance: number }
   totalMileage: number
+  monthly: MonthPoint[]
   recentTrips: {
     id: string
     date: string
@@ -66,6 +69,12 @@ export default function Dashboard() {
               <dd className="text-sm text-muted-foreground">Total mileage</dd>
             </div>
           </dl>
+
+          {data.monthly.some((m) => m.distance > 0) && (
+            <Panel title="Your last 6 months">
+              <BarChart title="Your distance by month" bars={monthBars(data.monthly)} unit="km" emphasis="last" className="pt-2" />
+            </Panel>
+          )}
 
           <Panel
             title="Recent trips"

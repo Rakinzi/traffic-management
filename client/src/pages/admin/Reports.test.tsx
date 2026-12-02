@@ -75,4 +75,65 @@ describe('Reports', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Server error')
     expect(screen.getByRole('button', { name: /run report/i })).not.toBeDisabled()
   })
+
+  describe('PDF download', () => {
+    const renderReports = () =>
+      render(
+        <MemoryRouter>
+          <Reports />
+        </MemoryRouter>,
+      )
+
+    it('offers the PDF only once a report with trips has run, and downloads the range that was run', async () => {
+      const calls = mockApi({
+        'GET /api/reports/mileage': () => ({ status: 200, body: rows }),
+        'GET /api/reports/mileage.pdf': () => ({ status: 200, body: {} }),
+      })
+      const created = vi.fn(() => 'blob:report')
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }))
+      const clicked: string[] = []
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this.download)
+      })
+
+      renderReports()
+      expect(screen.queryByRole('button', { name: /download pdf/i })).not.toBeInTheDocument()
+      setDates('2025-05-01', '2025-05-31')
+      await userEvent.click(screen.getByRole('button', { name: /^car$/i }))
+      await userEvent.click(screen.getByRole('button', { name: /run report/i }))
+      await screen.findByText('Active Car')
+
+      // Editing the dates afterwards must not change what the PDF contains: it matches the table on screen.
+      setDates('2024-01-01', '2024-01-31')
+      await userEvent.click(screen.getByRole('button', { name: /download pdf/i }))
+      await vi.waitFor(() => expect(clicked).toHaveLength(1))
+      const pdfCall = calls.find((c) => c.path === '/api/reports/mileage.pdf')!
+      expect(pdfCall.search.get('from')).toBe('2025-05-01')
+      expect(pdfCall.search.get('to')).toBe('2025-05-31')
+      expect(pdfCall.search.get('groupBy')).toBe('car')
+      expect(clicked[0]).toBe('mileage-by-car-2025-05-01-to-2025-05-31.pdf')
+    })
+
+    it('hides the PDF button when the range has no trips', async () => {
+      mockApi({ 'GET /api/reports/mileage': () => ({ status: 200, body: [] }) })
+      renderReports()
+      setDates('2025-05-01', '2025-05-31')
+      await userEvent.click(screen.getByRole('button', { name: /run report/i }))
+      await screen.findByText(/no trips in that range/i)
+      expect(screen.queryByRole('button', { name: /download pdf/i })).not.toBeInTheDocument()
+    })
+
+    it('says so when the PDF cannot be made', async () => {
+      mockApi({
+        'GET /api/reports/mileage': () => ({ status: 200, body: rows }),
+        'GET /api/reports/mileage.pdf': () => ({ status: 500, body: { error: 'Server error' } }),
+      })
+      renderReports()
+      setDates('2025-05-01', '2025-05-31')
+      await userEvent.click(screen.getByRole('button', { name: /run report/i }))
+      await screen.findByText('Active Car')
+      await userEvent.click(screen.getByRole('button', { name: /download pdf/i }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/could not make the pdf/i)
+    })
+  })
 })

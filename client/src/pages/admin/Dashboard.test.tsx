@@ -9,6 +9,8 @@ const data = {
   cars: { active: 11, inactive: 2 },
   drivers: { active: 8, inactive: 3 },
   month: { trips: 42, distance: 1250, previousDistance: 1000 },
+  daily: Array.from({ length: 31 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`, distance: i === 1 ? 240 : 0, trips: i === 1 ? 3 : 0 })),
+  monthly: ['07', '08', '09', '10', '11', '12'].map((m, i) => ({ month: `2026-${m}`, distance: i * 100, trips: i })),
   topCars: [
     { id: 'c1', name: 'Toyota Fielder', plate: 'AGI2489', isActive: true, trips: 20, distance: 800 },
     { id: 'c2', name: 'Toyota Hiace', plate: 'AFY7146', isActive: false, trips: 5, distance: 200 },
@@ -36,6 +38,17 @@ function wrap() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Admin dashboard', () => {
+  it('charts distance by day and by month, each with a table of the same values', async () => {
+    mockApi({ 'GET /api/dashboard/admin': () => ({ status: 200, body: data }) })
+    wrap()
+    const daily = await screen.findByRole('region', { name: 'Distance by day' })
+    expect(within(daily).getByTestId('peak-label')).toHaveTextContent('240 km')
+    expect(within(daily).getByText('2 Dec', { selector: 'td' })).toBeInTheDocument()
+    const monthly = screen.getByRole('region', { name: 'Last 6 months' })
+    expect(within(monthly).getByText('December 2026', { selector: 'td' })).toBeInTheDocument()
+    expect(within(monthly).getByTestId('peak-label')).toHaveTextContent('500 km')
+  })
+
   it('shows a loading state, then the fleet summary with links to the inactive lists', async () => {
     let release!: () => void
     const gate = new Promise<void>((r) => (release = r))

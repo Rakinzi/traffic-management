@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { LoadingButton } from '@/components/LoadingButton'
@@ -7,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, ApiError } from '@/lib/api'
+import { downloadFile } from '@/lib/download'
 import { usePhone } from '@/lib/useMediaQuery'
 
 interface Row {
@@ -29,6 +31,9 @@ export default function Reports() {
   const [groupBy, setGroupBy] = useState<'driver' | 'car'>('driver')
   const [rows, setRows] = useState<Row[] | null>(null)
   const [ranGroupBy, setRanGroupBy] = useState<'driver' | 'car'>('driver')
+  // The exact range on screen, so the PDF matches the table even if the inputs are edited afterwards.
+  const [ran, setRan] = useState<{ from: string; to: string } | null>(null)
+  const [downloading, setDownloading] = useState(false)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const phone = usePhone()
@@ -45,6 +50,7 @@ export default function Reports() {
     try {
       setRows(await api<Row[]>(`/api/reports/mileage?${new URLSearchParams({ from, to, groupBy })}`))
       setRanGroupBy(groupBy)
+      setRan({ from, to })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the server. Please try again.')
     } finally {
@@ -52,6 +58,25 @@ export default function Reports() {
     }
   }
 
+  async function downloadPdf() {
+    if (!ran) return
+    setError(null)
+    setDownloading(true)
+    try {
+      const query = new URLSearchParams({ ...ran, groupBy: ranGroupBy })
+      await downloadFile(`/api/reports/mileage.pdf?${query}`, `mileage-by-${ranGroupBy}-${ran.from}-to-${ran.to}.pdf`)
+    } catch {
+      setError('Could not make the PDF. Please try again.')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const pdfButton = (
+    <LoadingButton variant="outline" loading={downloading} onClick={downloadPdf} className="max-md:w-full">
+      <Download /> Download PDF
+    </LoadingButton>
+  )
   const total = rows?.reduce((sum, r) => sum + r.distance, 0) ?? 0
 
   return (
@@ -101,6 +126,7 @@ export default function Reports() {
         <p className="text-muted-foreground">No trips in that range.</p>
       ) : phone ? (
         <div className="space-y-3">
+          {pdfButton}
           <ul className="space-y-3">
             {rows.map((r) => (
               <li key={r.id} className="rounded-lg border bg-card p-4">
@@ -124,7 +150,9 @@ export default function Reports() {
           </p>
         </div>
       ) : (
-        <div className="rounded-lg border bg-card">
+        <div className="space-y-3">
+          <div className="flex justify-end">{pdfButton}</div>
+          <div className="rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -156,6 +184,7 @@ export default function Reports() {
               </TableRow>
             </TableBody>
           </Table>
+          </div>
         </div>
       )}
     </div>

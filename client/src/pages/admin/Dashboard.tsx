@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Power, PowerOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { BarChart } from '@/components/BarChart'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Panel } from '@/components/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { dayBars, monthBars, type DayPoint, type MonthPoint } from '@/lib/series'
 import { changeLabel, dateTime, km, shortDate } from '@/lib/format'
 
 interface TripRow {
@@ -19,6 +21,8 @@ interface AdminDashboard {
   cars: { active: number; inactive: number }
   drivers: { active: number; inactive: number }
   month: { trips: number; distance: number; previousDistance: number }
+  daily: DayPoint[]
+  monthly: MonthPoint[]
   topCars: { id: string; name: string; plate: string; isActive: boolean; trips: number; distance: number }[]
   recentTrips: TripRow[]
   recentChanges: {
@@ -102,6 +106,29 @@ export default function Dashboard() {
               </Stat>
             </dl>
           </section>
+
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Panel title="Distance by day">
+              <BarChart
+                title="Distance by day this month"
+                bars={dayBars(data.daily)}
+                unit="km"
+                emphasis="peak"
+                empty="No trips this month yet. Daily distance will chart here."
+                className="pt-2"
+              />
+            </Panel>
+            <Panel title="Last 6 months">
+              <BarChart
+                title="Distance by month"
+                bars={monthBars(data.monthly)}
+                unit="km"
+                emphasis="last"
+                empty="No trips in the last 6 months."
+                className="pt-2"
+              />
+            </Panel>
+          </div>
 
           <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_22rem]">
             <Panel title="Recent trips">

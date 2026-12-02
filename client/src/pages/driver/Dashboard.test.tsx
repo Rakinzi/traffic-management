@@ -41,6 +41,7 @@ describe('Driver dashboard', () => {
         body: {
           month: { trips: 6, distance: 24 },
           totalMileage: 12450,
+          monthly: ['07', '08', '09', '10', '11', '12'].map((m, i) => ({ month: `2026-${m}`, distance: i === 5 ? 24 : 0, trips: i === 5 ? 6 : 0 })),
           lastTrip: trip('t1', 'Willowvale Data Center', 27),
           recentTrips: [trip('t1', 'Willowvale Data Center', 27), trip('t2', 'Econet Centers', 22)],
         },
@@ -50,21 +51,23 @@ describe('Driver dashboard', () => {
     expect(screen.getByRole('heading', { name: /hi, tinashe/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /record journey/i })).toHaveAttribute('href', '/vehicles')
     expect(await screen.findByText('12,450 km')).toBeInTheDocument()
-    expect(screen.getByText('24 km')).toBeInTheDocument()
+    expect(within(screen.getByText('This month').parentElement!).getByText('24 km')).toBeInTheDocument()
     expect(screen.getByText(/6 trips this month/i)).toBeInTheDocument()
     const recent = screen.getByRole('region', { name: /recent trips/i })
     expect(within(recent).getByText('Econet Centers')).toBeInTheDocument()
     expect(within(recent).getByRole('link', { name: /all trips/i })).toHaveAttribute('href', '/trips')
+    expect(within(screen.getByRole('region', { name: /your last 6 months/i })).getByTestId('peak-label')).toHaveTextContent('24 km')
   })
 
   it('invites a first journey when there are no trips', async () => {
     mockApi({
       'GET /api/dashboard/driver': () => ({
         status: 200,
-        body: { month: { trips: 0, distance: 0 }, totalMileage: 0, lastTrip: null, recentTrips: [] },
+        body: { month: { trips: 0, distance: 0 }, totalMileage: 0, monthly: [], lastTrip: null, recentTrips: [] },
       }),
     })
     wrap()
     expect(await screen.findByText(/no journeys recorded yet/i)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /last 6 months/i })).not.toBeInTheDocument()
   })
 })

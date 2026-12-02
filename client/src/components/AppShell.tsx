@@ -100,7 +100,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 pb-28 md:px-6 md:py-8 md:pb-10 lg:px-8">
+      <main className="mx-auto max-w-[88rem] px-4 py-5 pb-28 md:px-6 md:py-8 md:pb-10 lg:px-8 xl:px-10">
         <Outlet />
       </main>
 

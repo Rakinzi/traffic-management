@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { HttpError } from '../errors.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Trip } from '../models/trip.js';
+import { User } from '../models/user.js';
+import { renderMileagePdf } from '../services/mileagePdf.js';
 
 const DAY = 86_400_000;
 const MAX_DAYS = 366;
@@ -17,8 +19,8 @@ export function reportsRouter(): Router {
   const router = Router();
   router.use(requireAuth, requireRole('admin'));
 
-  router.get('/mileage', async (req, res) => {
-    const parsed = querySchema.safeParse(req.query);
+  async function loadMileage(query: unknown) {
+    const parsed = querySchema.safeParse(query);
     if (!parsed.success) throw new HttpError(422, 'Provide from, to (YYYY-MM-DD) and groupBy=driver|car');
     const from = new Date(`${parsed.data.from}T00:00:00.000Z`);
     const toInclusive = new Date(`${parsed.data.to}T00:00:00.000Z`);
@@ -54,7 +56,31 @@ export function reportsRouter(): Router {
       },
       { $sort: { distance: -1, name: 1 } },
     ]);
-    res.json(rows);
+    return { rows, ...parsed.data };
+  }
+
+  router.get('/mileage', async (req, res) => {
+    res.json((await loadMileage(req.query)).rows);
+  });
+
+  router.get('/mileage.pdf', async (req, res) => {
+    const { rows, from, to, groupBy } = await loadMileage(req.query);
+    const admin = await User.findById(req.user!.id, 'name').lean();
+    const pdf = await renderMileagePdf({
+      rows: rows.map((r) => ({ ...r, id: String(r.id) })),
+      from,
+      to,
+      groupBy,
+      generatedBy: admin?.name ?? 'an administrator',
+      generatedAt: new Date(),
+    });
+    res
+      .set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="mileage-by-${groupBy}-${from}-to-${to}.pdf"`,
+        'Cache-Control': 'no-store',
+      })
+      .send(pdf);
   });
 
   return router;
