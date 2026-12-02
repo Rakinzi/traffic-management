@@ -1,6 +1,8 @@
 import cookieParser from 'cookie-parser';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import helmet from 'helmet';
+import { attachUser } from './middleware/auth.js';
+import { authRouter } from './routes/auth.js';
 
 export function createApp(): Express {
   const app = express();
@@ -8,6 +10,9 @@ export function createApp(): Express {
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
+
+  app.use('/api', attachUser);
+  app.use('/api/auth', authRouter());
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });

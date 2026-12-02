@@ -17,3 +17,36 @@ export function setupTestDb(): void {
     await mongoose.disconnect();
   });
 }
+
+import argon2 from 'argon2';
+import request from 'supertest';
+import type { Express } from 'express';
+import { User } from '../src/models/user.js';
+
+let counter = 0;
+
+export async function makeUser(
+  role: 'driver' | 'admin',
+  overrides: Record<string, unknown> = {},
+) {
+  counter += 1;
+  const password = 'Passw0rd!x';
+  const user = await User.create({
+    name: `${role} ${counter}`,
+    username: `${role}${counter}`,
+    passwordHash: await argon2.hash(password),
+    role,
+    isActive: true,
+    mustChangePassword: false,
+    ...overrides,
+  });
+  return { user, password };
+}
+
+export async function agentWithLogin(app: Express, role: 'driver' | 'admin') {
+  const { user, password } = await makeUser(role);
+  const agent = request.agent(app);
+  const res = await agent.post('/api/auth/login').send({ username: user.username, password });
+  if (res.status !== 200) throw new Error(`login failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return { agent, user, password };
+}
