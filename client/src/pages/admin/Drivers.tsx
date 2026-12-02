@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { History, KeyRound, Plus } from 'lucide-react'
-import { useState } from 'react'
-import { DriverFormDialog, ResetPasswordDialog, type Driver } from '@/components/admin/DriverDialogs'
+import { History, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useContext, useState } from 'react'
+import { AuthContext } from '@/auth/AuthProvider'
+import { DeleteDriverDialog, DriverFormDialog, EditDriverDialog, ResetPasswordDialog, type Driver } from '@/components/admin/DriverDialogs'
 import { EntityTable, type Column } from '@/components/admin/EntityTable'
 import { HistorySheet } from '@/components/admin/HistorySheet'
 import { StatusBadge } from '@/components/admin/StatusBadge'
@@ -21,14 +22,17 @@ export default function Drivers() {
   const [statusTarget, setStatusTarget] = useState<Driver | null>(null)
   const [historyTarget, setHistoryTarget] = useState<Driver | null>(null)
   const [resetTarget, setResetTarget] = useState<Driver | null>(null)
+  const [editTarget, setEditTarget] = useState<Driver | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Driver | null>(null)
   const [adding, setAdding] = useState(false)
+  const me = useContext(AuthContext)?.user
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Drivers</h1>
         <p className="text-sm text-muted-foreground">
-          Deactivate people who have left. They lose access immediately; their mileage history is kept.
+          Deactivate people who have left. They lose access immediately; their mileage history is kept. Delete is only for accounts with no trips.
         </p>
       </div>
 
@@ -45,6 +49,9 @@ export default function Drivers() {
         }
         actions={(d) => (
           <div className="flex items-center justify-end gap-1">
+            <Button variant="ghost" size="icon" aria-label={`Edit ${d.name}`} onClick={() => setEditTarget(d)}>
+              <Pencil />
+            </Button>
             <Button variant="ghost" size="icon" aria-label={`Reset password for ${d.name}`} onClick={() => setResetTarget(d)}>
               <KeyRound />
             </Button>
@@ -59,6 +66,11 @@ export default function Drivers() {
             >
               {d.isActive ? 'Deactivate' : 'Reactivate'}
             </Button>
+            {d._id !== me?.id && (
+              <Button variant="ghost" size="icon" aria-label={`Delete ${d.name}`} onClick={() => setDeleteTarget(d)}>
+                <Trash2 />
+              </Button>
+            )}
           </div>
         )}
       />
@@ -89,6 +101,25 @@ export default function Drivers() {
           driver={resetTarget}
           open
           onOpenChange={(o) => !o && setResetTarget(null)}
+          onDone={refresh}
+        />
+      )}
+      {editTarget && (
+        <EditDriverDialog
+          key={editTarget._id}
+          driver={editTarget}
+          isSelf={editTarget._id === me?.id}
+          open
+          onOpenChange={(o) => !o && setEditTarget(null)}
+          onDone={refresh}
+        />
+      )}
+      {deleteTarget && (
+        <DeleteDriverDialog
+          key={deleteTarget._id}
+          driver={deleteTarget}
+          open
+          onOpenChange={(o) => !o && setDeleteTarget(null)}
           onDone={refresh}
         />
       )}

@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { HttpError } from '../errors.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { StatusChange } from '../models/statusChange.js';
+import { Trip } from '../models/trip.js';
 import { User } from '../models/user.js';
 import { escapeRegex, paginated, parseListQuery, statusFilter } from '../services/pagination.js';
 import { addStatusRoutes } from './statusRoutes.js';
@@ -31,6 +33,7 @@ const createSchema = z.object({
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   email: z.string().trim().toLowerCase().email().optional(),
+  role: z.enum(['driver', 'admin']).optional(),
 });
 const resetSchema = z.object({ password: z.string().min(8).max(200) });
 
@@ -80,8 +83,17 @@ export function usersRouter(): Router {
     if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'User not found');
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) throw new HttpError(422, 'Invalid user details');
+    // The caller is always an active admin, so as long as they cannot change their own role,
+    // changing anyone else's can never leave the system without an active administrator.
+    const { role, ...fields } = parsed.data;
+    const roleChange = role !== undefined;
+    if (roleChange && String(req.user!.id) === req.params.id) throw new HttpError(409, 'You cannot change your own role');
     try {
-      const user = await User.findByIdAndUpdate(req.params.id, parsed.data, { returnDocument: 'after' });
+      const user = await User.findOneAndUpdate(
+        { _id: req.params.id },
+        roleChange ? { ...fields, role, $inc: { tokenVersion: 1 } } : fields,
+        { returnDocument: 'after' },
+      );
       if (!user) throw new HttpError(404, 'User not found');
       res.json(publicUser(user));
     } catch (err) {
@@ -101,6 +113,20 @@ export function usersRouter(): Router {
     });
     if (!user) throw new HttpError(404, 'User not found');
     res.json({ ok: true });
+  });
+
+  // Permanent delete is only for accounts that never recorded a trip (for example one made by mistake).
+  // Anyone with history must be deactivated instead, so reports keep their totals.
+  router.delete('/:id', async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'User not found');
+    if (String(req.user!.id) === req.params.id) throw new HttpError(409, 'You cannot delete your own account');
+    if (!(await User.exists({ _id: req.params.id }))) throw new HttpError(404, 'User not found');
+    if (await Trip.exists({ driverId: req.params.id })) {
+      throw new HttpError(409, 'This person has recorded trips, so they cannot be deleted. Deactivate them instead to keep the history.');
+    }
+    await User.deleteOne({ _id: req.params.id });
+    await StatusChange.deleteMany({ entityType: 'user', entityId: req.params.id });
+    res.status(204).end();
   });
 
   addStatusRoutes(router, 'user', publicUser);

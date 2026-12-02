@@ -101,4 +101,41 @@ describe('Admin Drivers', () => {
       role: 'driver',
     })
   })
+
+  it('edits name, email and role with a PATCH and refetches', async () => {
+    const calls = mockApi({
+      'GET /api/users': list,
+      'PATCH /api/users/u1': () => ({ status: 200, body: { ...users[0], name: 'Tinashe K', role: 'admin' } }),
+    })
+    renderDrivers()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Tinashe Karodza' }))
+    const name = screen.getByLabelText('Name')
+    expect(name).toHaveValue('Tinashe Karodza')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Tinashe K')
+    await userEvent.type(screen.getByLabelText('Email'), 'tk@x.com')
+    await userEvent.selectOptions(screen.getByLabelText('Role'), 'admin')
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ name: 'Tinashe K', email: 'tk@x.com', role: 'admin' })
+    expect(calls.filter((c) => c.method === 'GET' && c.path === '/api/users').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('deleting asks first, sends DELETE, and shows the server refusal when the person has trips', async () => {
+    const calls = mockApi({
+      'GET /api/users': list,
+      'DELETE /api/users/u1': () => ({ status: 409, body: { error: 'This person has recorded trips. Deactivate them instead.' } }),
+      'DELETE /api/users/u2': () => ({ status: 204, body: null }),
+    })
+    renderDrivers()
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Tinashe Karodza' }))
+    expect(screen.getByText(/cannot be undone/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /yes, delete/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/deactivate them instead/i)
+    await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Old Driver' }))
+    await userEvent.click(screen.getByRole('button', { name: /yes, delete/i }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual(['/api/users/u1', '/api/users/u2'])
+  })
 })

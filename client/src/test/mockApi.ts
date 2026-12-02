@@ -27,7 +27,7 @@ export function mockApi(routes: Record<string, MockHandler>) {
       const handler = routes[`${method} ${u.pathname}`]
       if (!handler) throw new Error(`unmocked ${method} ${u.pathname}`)
       const { status, body } = await handler(call)
-      return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+      return new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
     }),
   )
   return calls
