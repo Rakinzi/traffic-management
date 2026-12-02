@@ -1,6 +1,7 @@
 import cookieParser from 'cookie-parser';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import helmet from 'helmet';
+import path from 'node:path';
 import { attachUser } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { carsRouter } from './routes/cars.js';
@@ -9,7 +10,12 @@ import { reportsRouter } from './routes/reports.js';
 import { tripsRouter } from './routes/trips.js';
 import { usersRouter } from './routes/users.js';
 
-export function createApp(): Express {
+export interface AppOptions {
+  /** Built client directory; when set, it is served with an SPA fallback. */
+  staticDir?: string;
+}
+
+export function createApp(options: AppOptions = {}): Express {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet());
@@ -31,6 +37,14 @@ export function createApp(): Express {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
+
+  if (options.staticDir) {
+    const dir = options.staticDir;
+    app.use(express.static(dir, { index: false, maxAge: '1h' }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.sendFile(path.join(dir, 'index.html'));
+    });
+  }
 
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
     const status = typeof err.status === 'number' ? err.status : 500;
