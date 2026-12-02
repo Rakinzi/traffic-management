@@ -8,7 +8,11 @@ import { Trip } from '../models/trip.js';
 import { paginated, parseListQuery } from '../services/pagination.js';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm');
+const MAX_TRIP_KM = 3000;
+const MAX_ODOMETER = 2_000_000;
 const num = z.number().finite().min(0);
+// Mileage readings are whole kilometres and bounded, so one typo can't poison a car's odometer.
+const odometer = z.number().int().min(0).max(MAX_ODOMETER);
 
 const createSchema = z.object({
   carId: z.string().refine((v) => mongoose.isValidObjectId(v), 'Invalid car'),
@@ -18,8 +22,8 @@ const createSchema = z.object({
   destination: z.string().trim().min(1).max(200),
   fuel: z.object({ mileage: num.optional(), amount: num.optional(), litres: num.optional() }).optional(),
   legs: z.array(z.object({ start: time, end: time })).max(2).optional(),
-  startMileage: num.optional(),
-  endMileage: num,
+  startMileage: odometer.optional(),
+  endMileage: odometer,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
@@ -41,6 +45,9 @@ export function tripsRouter(): Router {
       throw new HttpError(422, `Start mileage cannot be below the car's current reading (${car.currentMileage})`);
     }
     if (d.endMileage < start) throw new HttpError(422, 'End mileage cannot be below start mileage');
+    if (d.endMileage - start > MAX_TRIP_KM) {
+      throw new HttpError(422, `A single trip cannot exceed ${MAX_TRIP_KM} km; check the end mileage`);
+    }
 
     // Conditional update: a concurrent deactivation or mileage change makes this miss.
     const advanced = await Car.findOneAndUpdate(

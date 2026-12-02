@@ -58,6 +58,16 @@ describe('trips', () => {
     expect(await Trip.countDocuments({})).toBe(0);
   });
 
+  it('rejects implausible mileage: fractional, over 3000 km in one trip, or beyond the odometer cap', async () => {
+    const car = await Car.create({ name: 'A', plate: 'AAA1', currentMileage: 1000 });
+    const { agent } = await agentWithLogin(app, 'driver');
+    expect((await agent.post('/api/trips').send(trip(car._id, { endMileage: 1000.5 }))).status).toBe(422);
+    expect((await agent.post('/api/trips').send(trip(car._id, { endMileage: 4001 }))).status).toBe(422);
+    expect((await agent.post('/api/trips').send(trip(car._id, { endMileage: 99999999 }))).status).toBe(422);
+    expect((await agent.post('/api/trips').send(trip(car._id, { endMileage: 4000 }))).status).toBe(201);
+    expect((await Car.findById(car._id))!.currentMileage).toBe(4000);
+  });
+
   it('rejects malformed input: bad times, 3 legs, missing destination, unknown car', async () => {
     const car = await Car.create({ name: 'A', plate: 'AAA1', currentMileage: 1000 });
     const { agent } = await agentWithLogin(app, 'driver');

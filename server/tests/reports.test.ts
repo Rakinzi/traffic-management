@@ -19,7 +19,7 @@ describe('mileage report', () => {
     const { user: d2 } = await makeUser('driver', { name: 'Gone Driver', isActive: false });
     const t = (driverId: unknown, carId: unknown, date: string, start: number, end: number) =>
       ({ driverId, carId, destination: 'X', startMileage: start, endMileage: end, date: new Date(`${date}T00:00:00Z`) });
-    await Trip.create([
+    await Trip.insertMany([
       t(d1._id, active._id, '2025-05-05', 0, 10),
       t(d1._id, gone._id, '2025-05-06', 10, 40),
       t(d2._id, gone._id, '2025-05-07', 40, 45),
