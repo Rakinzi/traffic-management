@@ -1,0 +1,121 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { mockApi } from '@/test/mockApi'
+import NewTrip from './NewTrip'
+
+const car = { _id: 'c1', name: 'Toyota Allex', plate: 'AEQ9639', currentMileage: 1000, isActive: true }
+const cars = () => ({ status: 200, body: { items: [car], total: 1, page: 1, pageSize: 100 } })
+
+function renderTrip(path = '/trips/new?car=c1') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/trips/new" element={<NewTrip />} />
+          <Route path="/vehicles" element={<div>VEHICLE PICKER</div>} />
+          <Route path="/trips" element={<div>MY TRIPS</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+async function fill(destination = 'Econet Centers', end = '1022') {
+  await userEvent.type(await screen.findByLabelText(/^destination$/i), destination)
+  await userEvent.type(screen.getByLabelText(/^end mileage$/i), end)
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('NewTrip', () => {
+  it('pre-fills start mileage from the chosen car and names the car', async () => {
+    mockApi({ 'GET /api/cars/available': cars })
+    renderTrip()
+    expect(await screen.findByLabelText(/^start mileage$/i)).toHaveValue(1000)
+    expect(screen.getByText(/Toyota Allex/)).toBeInTheDocument()
+  })
+
+  it('posts the trip; the button spins and a second click does not post twice', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    const calls = mockApi({
+      'GET /api/cars/available': cars,
+      'POST /api/trips': async () => {
+        await gate
+        return { status: 201, body: { _id: 't1' } }
+      },
+    })
+    renderTrip()
+    await fill()
+    const save = screen.getByRole('button', { name: /record trip/i })
+    await userEvent.click(save)
+    await userEvent.click(save)
+    expect(within(save).getByTestId('button-spinner')).toBeInTheDocument()
+    expect(save).toBeDisabled()
+    release()
+    expect(await screen.findByText('MY TRIPS')).toBeInTheDocument()
+    const posts = calls.filter((c) => c.method === 'POST')
+    expect(posts).toHaveLength(1)
+    expect(posts[0].body).toMatchObject({ carId: 'c1', destination: 'Econet Centers', startMileage: 1000, endMileage: 1022 })
+  })
+
+  it('refuses end mileage below start without calling the server', async () => {
+    const calls = mockApi({ 'GET /api/cars/available': cars })
+    renderTrip()
+    await fill('X', '900')
+    await userEvent.click(screen.getByRole('button', { name: /record trip/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/end mileage cannot be below start mileage/i)
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
+  it('shows a server 422 message and re-enables the button', async () => {
+    mockApi({
+      'GET /api/cars/available': cars,
+      'POST /api/trips': () => ({ status: 422, body: { error: 'A single trip cannot exceed 3000 km; check the end mileage' } }),
+    })
+    renderTrip()
+    await fill('X', '9000')
+    const save = screen.getByRole('button', { name: /record trip/i })
+    await userEvent.click(save)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot exceed 3000 km/i)
+    await waitFor(() => expect(save).not.toBeDisabled())
+  })
+
+  it('a car deactivated mid-session gives the 409 message and a way back to the picker', async () => {
+    mockApi({
+      'GET /api/cars/available': cars,
+      'POST /api/trips': () => ({ status: 409, body: { error: 'That car is no longer available' } }),
+    })
+    renderTrip()
+    await fill()
+    await userEvent.click(screen.getByRole('button', { name: /record trip/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no longer available/i)
+    await userEvent.click(screen.getByRole('button', { name: /choose another vehicle/i }))
+    expect(await screen.findByText('VEHICLE PICKER')).toBeInTheDocument()
+  })
+
+  it('a car that is no longer in the active list at load time offers the picker instead of a form', async () => {
+    mockApi({ 'GET /api/cars/available': () => ({ status: 200, body: { items: [], total: 0, page: 1, pageSize: 100 } }) })
+    renderTrip()
+    expect(await screen.findByText(/no longer available/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^destination$/i)).not.toBeInTheDocument()
+  })
+
+  it('sends the chosen client from the searchable picker', async () => {
+    const calls = mockApi({
+      'GET /api/cars/available': cars,
+      'GET /api/clients': () => ({ status: 200, body: { items: [{ _id: 'k1', name: 'Econet Wireless' }], total: 1, page: 1, pageSize: 20 } }),
+      'POST /api/trips': () => ({ status: 201, body: { _id: 't1' } }),
+    })
+    renderTrip()
+    await userEvent.type(await screen.findByLabelText(/^client$/i), 'econ')
+    await userEvent.click(await screen.findByRole('option', { name: 'Econet Wireless' }))
+    await fill()
+    await userEvent.click(screen.getByRole('button', { name: /record trip/i }))
+    await screen.findByText('MY TRIPS')
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ clientId: 'k1' })
+  })
+})

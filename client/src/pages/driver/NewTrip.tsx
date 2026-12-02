@@ -1,0 +1,225 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import type { Car } from '@/components/admin/CarFormDialog'
+import { ClientPicker, type ClientOption } from '@/components/ClientPicker'
+import { LoadingButton } from '@/components/LoadingButton'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
+import { api, ApiError, type Paginated } from '@/lib/api'
+
+function today() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+const num = (s: string) => (s.trim() === '' ? undefined : Number(s))
+
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+    </div>
+  )
+}
+
+export default function NewTrip() {
+  const [params] = useSearchParams()
+  const carId = params.get('car')
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+
+  const { data, isPending } = useQuery({
+    queryKey: ['cars-available'],
+    queryFn: () => api<Paginated<Car>>('/api/cars/available?pageSize=100'),
+  })
+  const car = data?.items.find((c) => c._id === carId)
+
+  const [client, setClient] = useState<ClientOption | null>(null)
+  const [f, setF] = useState({
+    date: today(),
+    jobNumber: '',
+    description: '',
+    destination: '',
+    fuelMileage: '',
+    fuelAmount: '',
+    fuelLitres: '',
+    l1s: '',
+    l1e: '',
+    l2s: '',
+    l2e: '',
+    start: '',
+    end: '',
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+
+  if (isPending) {
+    return (
+      <div role="status" aria-label="Loading" className="mx-auto max-w-2xl space-y-3">
+        <Skeleton className="h-10 w-1/2" />
+        <Skeleton className="h-72 w-full" />
+      </div>
+    )
+  }
+
+  if (!car) {
+    return (
+      <Card className="mx-auto max-w-md">
+        <CardContent className="space-y-3 text-center">
+          <p>That vehicle is no longer available.</p>
+          <Button onClick={() => navigate('/vehicles')}>Choose another vehicle</Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const startValue = f.start === '' ? car.currentMileage : Number(f.start)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setConflict(false)
+    if (!f.destination.trim()) return setError('Enter a destination')
+    if (f.end.trim() === '') return setError('Enter the end mileage')
+    const end = Number(f.end)
+    if (!Number.isInteger(end) || !Number.isInteger(startValue)) return setError('Mileage must be a whole number')
+    if (end < startValue) return setError('End mileage cannot be below start mileage')
+
+    const legs = [
+      { start: f.l1s, end: f.l1e },
+      { start: f.l2s, end: f.l2e },
+    ].filter((l) => l.start || l.end)
+    if (legs.some((l) => !l.start || !l.end)) return setError('Give both a start and end time for each leg you fill in')
+
+    const fuel = { mileage: num(f.fuelMileage), amount: num(f.fuelAmount), litres: num(f.fuelLitres) }
+    const hasFuel = Object.values(fuel).some((v) => v !== undefined)
+
+    setSubmitting(true)
+    try {
+      await api('/api/trips', {
+        method: 'POST',
+        body: {
+          carId: car!._id,
+          clientId: client?._id,
+          jobNumber: num(f.jobNumber),
+          description: f.description.trim() || undefined,
+          destination: f.destination.trim(),
+          fuel: hasFuel ? fuel : undefined,
+          legs: legs.length ? legs : undefined,
+          startMileage: startValue,
+          endMileage: end,
+          date: f.date,
+        },
+      })
+      await qc.invalidateQueries({ queryKey: ['trips-mine'] })
+      navigate('/trips')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setConflict(true)
+        void qc.invalidateQueries({ queryKey: ['cars-available'] })
+      }
+      setError(err instanceof ApiError ? err.message : 'Could not reach the server. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="mx-auto max-w-2xl space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold">Record a journey</h1>
+        <p className="text-sm text-muted-foreground">
+          You are using <span className="font-medium text-foreground">{car.name}</span>{' '}
+          <span className="font-mono">{car.plate}</span>
+        </p>
+      </div>
+
+      <ClientPicker value={client} onChange={setClient} />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="date" label="Date">
+          <Input id="date" type="date" value={f.date} onChange={set('date')} />
+        </Field>
+        <Field id="job" label="Job number">
+          <Input id="job" inputMode="numeric" value={f.jobNumber} onChange={set('jobNumber')} className="font-mono" />
+        </Field>
+      </div>
+      <Field id="desc" label="Description">
+        <Textarea id="desc" value={f.description} onChange={set('description')} />
+      </Field>
+      <Field id="dest" label="Destination">
+        <Input id="dest" value={f.destination} onChange={set('destination')} />
+      </Field>
+
+      <fieldset className="space-y-2">
+        <legend className="text-lg font-semibold">Fuelling</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field id="fm" label="Fuel odometer">
+            <Input id="fm" inputMode="numeric" value={f.fuelMileage} onChange={set('fuelMileage')} className="font-mono" />
+          </Field>
+          <Field id="fa" label="Fuel amount">
+            <Input id="fa" inputMode="decimal" value={f.fuelAmount} onChange={set('fuelAmount')} className="font-mono" />
+          </Field>
+          <Field id="fl" label="Litres">
+            <Input id="fl" inputMode="decimal" value={f.fuelLitres} onChange={set('fuelLitres')} className="font-mono" />
+          </Field>
+        </div>
+      </fieldset>
+
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-lg font-semibold">Journey times</legend>
+        <Field id="l1s" label="First leg start">
+          <Input id="l1s" type="time" value={f.l1s} onChange={set('l1s')} />
+        </Field>
+        <Field id="l1e" label="First leg end">
+          <Input id="l1e" type="time" value={f.l1e} onChange={set('l1e')} />
+        </Field>
+        <Field id="l2s" label="Second leg start">
+          <Input id="l2s" type="time" value={f.l2s} onChange={set('l2s')} />
+        </Field>
+        <Field id="l2e" label="Second leg end">
+          <Input id="l2e" type="time" value={f.l2e} onChange={set('l2e')} />
+        </Field>
+      </fieldset>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="sm" label="Start mileage">
+          <Input
+            id="sm"
+            type="number"
+            value={f.start === '' ? car.currentMileage : f.start}
+            onChange={set('start')}
+            className="font-mono"
+          />
+        </Field>
+        <Field id="em" label="End mileage">
+          <Input id="em" type="number" value={f.end} onChange={set('end')} className="font-mono" />
+        </Field>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <LoadingButton type="submit" loading={submitting} size="lg">
+          Record trip
+        </LoadingButton>
+        {conflict && (
+          <Button type="button" variant="outline" size="lg" onClick={() => navigate('/vehicles')}>
+            Choose another vehicle
+          </Button>
+        )}
+      </div>
+    </form>
+  )
+}

@@ -5,6 +5,9 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import ChangePassword from '@/pages/ChangePassword'
 import Cars from '@/pages/admin/Cars'
 import Drivers from '@/pages/admin/Drivers'
+import MyTrips from '@/pages/driver/MyTrips'
+import NewTrip from '@/pages/driver/NewTrip'
+import Vehicles from '@/pages/driver/Vehicles'
 import Login from '@/pages/Login'
 
 function Landing() {
@@ -28,7 +31,11 @@ export default function App() {
         </Route>
       </Route>
       <Route element={<ProtectedRoute role="driver" />}>
-        <Route element={<AppShell />}>{/* driver pages are added in Task 9 */}</Route>
+        <Route element={<AppShell />}>
+          <Route path="/vehicles" element={<Vehicles />} />
+          <Route path="/trips/new" element={<NewTrip />} />
+          <Route path="/trips" element={<MyTrips />} />
+        </Route>
       </Route>
       <Route path="*" element={<Landing />} />
     </Routes>
