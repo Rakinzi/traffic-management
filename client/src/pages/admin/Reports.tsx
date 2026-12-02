@@ -6,6 +6,7 @@ import { TableSkeleton } from '@/components/TableSkeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Pagination } from '@/components/Pagination'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, ApiError } from '@/lib/api'
 import { downloadFile } from '@/lib/download'
@@ -22,6 +23,7 @@ interface Row {
 }
 
 const MAX_DAYS = 366
+const PAGE_SIZE = 20
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function Reports() {
@@ -32,6 +34,7 @@ export default function Reports() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [ranGroupBy, setRanGroupBy] = useState<'driver' | 'car'>('driver')
   // The exact range on screen, so the PDF matches the table even if the inputs are edited afterwards.
+  const [page, setPage] = useState(1)
   const [ran, setRan] = useState<{ from: string; to: string } | null>(null)
   const [downloading, setDownloading] = useState(false)
   const [running, setRunning] = useState(false)
@@ -50,6 +53,7 @@ export default function Reports() {
     try {
       setRows(await api<Row[]>(`/api/reports/mileage?${new URLSearchParams({ from, to, groupBy })}`))
       setRanGroupBy(groupBy)
+      setPage(1)
       setRan({ from, to })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the server. Please try again.')
@@ -77,6 +81,7 @@ export default function Reports() {
       <Download /> Download PDF
     </LoadingButton>
   )
+  const shown = rows?.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) ?? []
   const total = rows?.reduce((sum, r) => sum + r.distance, 0) ?? 0
 
   return (
@@ -128,7 +133,7 @@ export default function Reports() {
         <div className="space-y-3">
           {pdfButton}
           <ul className="space-y-3">
-            {rows.map((r) => (
+            {shown.map((r) => (
               <li key={r.id} className="rounded-lg border bg-card p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -163,7 +168,7 @@ export default function Reports() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((r) => (
+              {shown.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>
                     <span className="font-medium">{r.name}</span>{' '}
@@ -187,6 +192,7 @@ export default function Reports() {
           </div>
         </div>
       )}
+      {rows && rows.length > PAGE_SIZE && <Pagination page={page} total={rows.length} pageSize={PAGE_SIZE} onPage={setPage} />}
     </div>
   )
 }

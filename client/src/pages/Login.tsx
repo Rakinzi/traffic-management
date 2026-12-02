@@ -42,13 +42,14 @@ export default function Login() {
           <img
             src={logo}
             alt="Dicomm McCann"
-            className="mb-10 h-7 w-auto dark:rounded-md dark:bg-white dark:px-2.5 dark:py-1.5"
+            style={{ '--i': 0 } as React.CSSProperties}
+            className="enter mb-10 h-7 w-auto dark:rounded-md dark:bg-white dark:px-2.5 dark:py-1.5"
           />
-          <h1 className="text-3xl font-bold leading-tight">Fleet Logbook</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Sign in to record trips and check mileage.</p>
+          <h1 style={{ "--i": 1 } as React.CSSProperties} className="enter text-3xl font-bold leading-tight">Fleet Logbook</h1>
+          <p style={{ "--i": 2 } as React.CSSProperties} className="enter mt-2 text-sm text-muted-foreground">Sign in to record trips and check mileage.</p>
 
           <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
-            <div className="space-y-1.5">
+            <div style={{ "--i": 3 } as React.CSSProperties} className="enter space-y-1.5">
               <Label htmlFor="username">Username or email</Label>
               <Input
                 id="username"
@@ -58,7 +59,7 @@ export default function Login() {
                 onChange={(e) => setUsername(e.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
+            <div style={{ "--i": 4 } as React.CSSProperties} className="enter space-y-1.5">
               <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input
@@ -84,7 +85,7 @@ export default function Login() {
                 {error}
               </p>
             )}
-            <LoadingButton type="submit" loading={submitting} className="w-full">
+            <LoadingButton type="submit" loading={submitting} style={{ "--i": 5 } as React.CSSProperties} className="enter w-full">
               Sign in
             </LoadingButton>
           </form>

@@ -6,6 +6,7 @@ import ChangePassword from '@/pages/ChangePassword'
 import Cars from '@/pages/admin/Cars'
 import AdminDashboard from '@/pages/admin/Dashboard'
 import Drivers from '@/pages/admin/Drivers'
+import Trips from '@/pages/admin/Trips'
 import Reports from '@/pages/admin/Reports'
 import DriverDashboard from '@/pages/driver/Dashboard'
 import MyTrips from '@/pages/driver/MyTrips'
@@ -30,6 +31,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/cars" element={<Cars />} />
+          <Route path="/admin/trips" element={<Trips />} />
           <Route path="/admin/drivers" element={<Drivers />} />
           <Route path="/admin/reports" element={<Reports />} />
         </Route>

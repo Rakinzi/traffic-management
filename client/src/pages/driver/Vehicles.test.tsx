@@ -112,3 +112,22 @@ describe('Vehicles paging and search', () => {
     expect(calls.at(-1)!.search.get('page')).toBe('1')
   })
 })
+
+describe('MyTrips detail', () => {
+  it('opens the full trip when a card is clicked', async () => {
+    mockApi({
+      'GET /api/trips/mine': () => ({
+        status: 200,
+        body: {
+          items: [{ _id: 't1', date: '2026-03-04T00:00:00.000Z', destination: 'Eastgate Mall', description: 'Site visit', startMileage: 10, endMileage: 25, car: { name: 'Toyota', plate: 'AAA1', isActive: true }, client: { name: 'Delta' } }],
+          total: 1, page: 1, pageSize: 20, totalMileage: 15,
+        },
+      }),
+    })
+    wrap(<MyTrips />, '/trips')
+    await userEvent.click(await screen.findByRole('button', { name: /eastgate mall/i }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Site visit')
+    expect(dialog).toHaveTextContent('Delta')
+  })
+})

@@ -1,5 +1,5 @@
 import { Car, ChartColumn, LayoutDashboard, LogOut, Moon, Route, Sun, Users, type LucideIcon } from 'lucide-react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import logo from '@/assets/dicom-logo-transparent.png'
 import { LoadingButton } from '@/components/LoadingButton'
@@ -18,6 +18,7 @@ const NAV: Record<'admin' | 'driver', NavItem[]> = {
   admin: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/cars', label: 'Cars', icon: Car },
+    { to: '/admin/trips', label: 'Trips', icon: Route },
     { to: '/admin/drivers', label: 'Drivers', icon: Users },
     { to: '/admin/reports', label: 'Reports', icon: ChartColumn },
   ],
@@ -34,6 +35,7 @@ export function AppShell() {
   const { user, logout } = useAuth()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   if (!user) return null
   const items = NAV[user.role]
 
@@ -101,7 +103,9 @@ export function AppShell() {
       </header>
 
       <main className="mx-auto max-w-[88rem] px-4 py-5 pb-28 md:px-6 md:py-8 md:pb-10 lg:px-8 xl:px-10">
-        <Outlet />
+        <div key={pathname} className="page-in">
+          <Outlet />
+        </div>
       </main>
 
       {/* Phone: floating pill tabs within thumb reach, safe-area aware */}

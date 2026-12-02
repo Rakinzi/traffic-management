@@ -149,7 +149,61 @@
   }
 }
 
+/* Motion: one entrance sequence per screen, and a road that drives. Easing is ease-out-quart. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes drive {
+  from { left: -0.75rem; }
+  to { left: 100%; }
+}
+@keyframes dashes {
+  to { background-position-x: -1.5rem; }
+}
+@keyframes pulse-soft {
+  50% { opacity: 0.55; }
+}
+@keyframes travel {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+.enter {
+  animation: rise 0.6s cubic-bezier(0.25, 1, 0.5, 1) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+.page-in { animation: fade-in 0.25s ease-out both; }
+.route-draw {
+  stroke-dasharray: 1;
+  animation: draw 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.4s both;
+}
+.route-dot {
+  offset-path: path('M 20 300 C 120 300, 120 200, 200 190 S 330 130, 360 90 S 420 40, 460 30');
+  offset-rotate: 0deg;
+  animation: travel 5s cubic-bezier(0.45, 0, 0.55, 1) 2.6s infinite alternate;
+}
+.road-logo { animation: pulse-soft 1.6s ease-in-out infinite; }
+.road-car { animation: drive 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.road-dashes {
+  background-image: repeating-linear-gradient(90deg, var(--muted-foreground) 0 0.75rem, transparent 0.75rem 1.5rem);
+  background-size: 1.5rem 2px;
+  background-repeat: repeat-x;
+  background-position-y: center;
+  opacity: 0.35;
+  animation: dashes 0.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .road-logo, .road-car, .road-dashes, .route-dot { animation: none; }
+  .route-draw { animation: none; stroke-dashoffset: 0; }
   *,
   ::before,
   ::after {
