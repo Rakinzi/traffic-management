@@ -125,4 +125,39 @@ describe('deactivate / reactivate', () => {
     const fresh = await User.findById(user._id);
     expect(fresh!.mustChangePassword).toBe(true);
   });
+
+  it('self-deactivation is refused even when the id is sent in upper case', async () => {
+    await makeUser('admin');
+    const { agent, user } = await agentWithLogin(app, 'admin');
+    const res = await agent.patch(`/api/users/${String(user._id).toUpperCase()}/status`).send({ active: false });
+    expect(res.status).toBe(409);
+    expect((await User.findById(user._id))!.isActive).toBe(true);
+  });
+
+  it('concurrent mutual deactivation at service level never leaves zero active admins', async () => {
+    for (let i = 0; i < 10; i += 1) {
+      const { user: a } = await makeUser('admin');
+      const { user: b } = await makeUser('admin');
+      await User.updateMany({ role: 'admin', _id: { $nin: [a._id, b._id] } }, { isActive: false });
+      const results = await Promise.allSettled([
+        setActive('user', String(b._id), false, String(a._id)),
+        setActive('user', String(a._id), false, String(b._id)),
+      ]);
+      const flipped = results.filter((r) => r.status === 'fulfilled' && r.value.changed).length;
+      expect(await User.countDocuments({ role: 'admin', isActive: true })).toBeGreaterThanOrEqual(1);
+      expect(await StatusChange.countDocuments({ entityId: { $in: [a._id, b._id] } })).toBe(flipped);
+      await User.deleteMany({});
+      await StatusChange.deleteMany({});
+    }
+  });
+
+  it('email must be unique and usernames cannot contain @', async () => {
+    const { agent } = await agentWithLogin(app, 'admin');
+    const ok = await agent.post('/api/users').send({ name: 'A', username: 'amy', email: 'amy@example.com', password: 'TempPass123' });
+    expect(ok.status).toBe(201);
+    expect((await agent.post('/api/users').send({ name: 'B', username: 'bob', email: 'AMY@example.com', password: 'TempPass123' })).status).toBe(409);
+    expect((await agent.post('/api/users').send({ name: 'C', username: 'amy@example.com', password: 'TempPass123' })).status).toBe(422);
+    const bob = await agent.post('/api/users').send({ name: 'B', username: 'bob', password: 'TempPass123' });
+    expect((await agent.patch(`/api/users/${bob.body._id}`).send({ email: 'amy@example.com' })).status).toBe(409);
+  });
 });

@@ -22,7 +22,8 @@ const tripSchema = new Schema(
   },
   { timestamps: true },
 );
-tripSchema.index({ driverId: 1, date: -1 });
+tripSchema.index({ driverId: 1, date: -1, _id: -1 });
+tripSchema.index({ date: 1 });
 tripSchema.index({ carId: 1, date: -1 });
 
 export const Trip = model('Trip', tripSchema);

@@ -23,7 +23,7 @@ export function publicUser(u: any) {
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  username: z.string().trim().toLowerCase().min(3).max(50),
+  username: z.string().trim().toLowerCase().min(3).max(50).regex(/^[^@\s]+$/, 'No @ or spaces'),
   email: z.string().trim().toLowerCase().email().optional(),
   password: z.string().min(8).max(200),
   role: z.enum(['driver', 'admin']).default('driver'),
@@ -71,7 +71,7 @@ export function usersRouter(): Router {
       });
       res.status(201).json(publicUser(user));
     } catch (err) {
-      if ((err as { code?: number }).code === 11000) throw new HttpError(409, 'That username is already taken');
+      if ((err as { code?: number }).code === 11000) throw new HttpError(409, 'That username or email is already in use');
       throw err;
     }
   });
@@ -80,9 +80,14 @@ export function usersRouter(): Router {
     if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, 'User not found');
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) throw new HttpError(422, 'Invalid user details');
-    const user = await User.findByIdAndUpdate(req.params.id, parsed.data, { new: true });
-    if (!user) throw new HttpError(404, 'User not found');
-    res.json(publicUser(user));
+    try {
+      const user = await User.findByIdAndUpdate(req.params.id, parsed.data, { new: true });
+      if (!user) throw new HttpError(404, 'User not found');
+      res.json(publicUser(user));
+    } catch (err) {
+      if ((err as { code?: number }).code === 11000) throw new HttpError(409, 'That email is already in use');
+      throw err;
+    }
   });
 
   router.post('/:id/reset-password', async (req, res) => {

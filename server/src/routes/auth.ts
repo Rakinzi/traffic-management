@@ -27,7 +27,19 @@ export function authRouter(): Router {
     message: { error: 'Too many attempts, try again shortly' },
   });
 
-  router.post('/login', loginLimiter, async (req, res) => {
+  // Same budget per account, whatever IP the attempts come from.
+  const accountLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => `acct:${String(req.body?.username ?? '').trim().toLowerCase().slice(0, 200)}`,
+    validate: { keyGeneratorIpFallback: false },
+    message: { error: 'Too many attempts, try again shortly' },
+  });
+
+  router.post('/login', loginLimiter, accountLimiter, async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) return void res.status(401).json(GENERIC_LOGIN_ERROR);
     const id = parsed.data.username.trim().toLowerCase();

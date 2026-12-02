@@ -27,7 +27,7 @@ export async function setActive(
   if (!mongoose.isValidObjectId(entityId)) throw new HttpError(404, 'Not found');
   const Model = models[entityType] as typeof User;
 
-  if (entityType === 'user' && !active && entityId === actorId) {
+  if (entityType === 'user' && !active && new mongoose.Types.ObjectId(entityId).equals(actorId)) {
     throw new HttpError(409, 'You cannot deactivate your own account');
   }
 

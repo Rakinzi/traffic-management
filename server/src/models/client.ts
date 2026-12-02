@@ -5,4 +5,6 @@ const clientSchema = new Schema({
   key: { type: String, required: true, unique: true },
 });
 
+clientSchema.index({ name: 1 });
+
 export const Client = model('Client', clientSchema);

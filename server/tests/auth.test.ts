@@ -109,4 +109,16 @@ describe('auth', () => {
     expect((await a.get('/api/auth/me')).status).toBe(200);
     expect((await b.get('/api/auth/me')).status).toBe(401);
   });
+
+  it('failed logins are also limited per account across different IPs', async () => {
+    let last = 0;
+    for (let i = 0; i < 11; i += 1) {
+      last = (
+        await request(app).post('/api/auth/login').set('X-Forwarded-For', `10.0.0.${i + 1}`).send({ username: 'Victim', password: 'x' })
+      ).status;
+    }
+    expect(last).toBe(429);
+    const other = await request(app).post('/api/auth/login').set('X-Forwarded-For', '10.9.9.9').send({ username: 'someone-else', password: 'x' });
+    expect(other.status).toBe(401);
+  });
 });

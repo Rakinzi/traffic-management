@@ -10,4 +10,7 @@ const carSchema = new Schema(
   { timestamps: true },
 );
 
+carSchema.index({ name: 1, plate: 1 });
+carSchema.index({ isActive: 1, name: 1, plate: 1 });
+
 export const Car = model('Car', carSchema);
