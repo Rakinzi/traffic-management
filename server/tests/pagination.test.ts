@@ -35,4 +35,9 @@ describe('paginated', () => {
   it('wraps items with paging info', () => {
     expect(paginated(['a'], 41, 2, 20)).toEqual({ items: ['a'], total: 41, page: 2, pageSize: 20 });
   });
+
+  it('clamps an absurd page number so Mongo never gets an impossible skip', () => {
+    expect(parseListQuery({ page: '99999999999999999999' }).page).toBeLessThanOrEqual(10_000);
+    expect(parseListQuery({ page: '1e999' }).page).toBe(1);
+  });
 });

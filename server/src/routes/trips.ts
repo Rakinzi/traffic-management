@@ -2,10 +2,10 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { HttpError } from '../errors.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Car } from '../models/car.js';
 import { Trip } from '../models/trip.js';
-import { paginated, parseListQuery } from '../services/pagination.js';
+import { escapeRegex, paginated, parseListQuery } from '../services/pagination.js';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm');
 const MAX_TRIP_KM = 3000;
@@ -75,6 +75,28 @@ export function tripsRouter(): Router {
       await Car.updateOne({ _id: car._id, currentMileage: d.endMileage }, { currentMileage: car.currentMileage });
       throw err;
     }
+  });
+
+  router.get('/', requireRole('admin'), async (req, res) => {
+    const { page, pageSize, q } = parseListQuery(req.query);
+    const filter = q ? { destination: { $regex: escapeRegex(q), $options: 'i' } } : {};
+    const [items, total, sums] = await Promise.all([
+      Trip.find(filter)
+        .sort({ date: -1, _id: -1 })
+        .skip((page - 1) * pageSize)
+        .limit(pageSize)
+        .populate({ path: 'driverId', select: 'name' })
+        .populate({ path: 'carId', select: 'name plate isActive' })
+        .populate({ path: 'clientId', select: 'name' })
+        .lean(),
+      Trip.countDocuments(filter),
+      Trip.aggregate([
+        { $match: filter },
+        { $group: { _id: null, distance: { $sum: { $subtract: ['$endMileage', '$startMileage'] } } } },
+      ]),
+    ]);
+    const shaped = items.map(({ driverId, carId, clientId, ...t }) => ({ ...t, driver: driverId, car: carId, client: clientId }));
+    res.json({ ...paginated(shaped, total, page, pageSize), totalMileage: sums[0]?.distance ?? 0 });
   });
 
   router.get('/mine', async (req, res) => {

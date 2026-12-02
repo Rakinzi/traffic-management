@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
 import { LoadingButton } from '@/components/LoadingButton'
 import { TableSkeleton } from '@/components/TableSkeleton'
+import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -61,7 +62,6 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
     placeholderData: keepPreviousData,
   })
 
-  const totalPages = Math.max(1, Math.ceil((query.data?.total ?? 0) / PAGE_SIZE))
 
   return (
     <div className="space-y-4">
@@ -169,19 +169,7 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
         </div>
       )}
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>
-          {query.data ? `${query.data.total} total` : ''} · Page {page} of {totalPages}
-        </span>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </Button>
-          <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </Button>
-        </div>
-      </div>
+      <Pagination page={page} total={query.data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} />
     </div>
   )
 }

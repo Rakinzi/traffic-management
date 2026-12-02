@@ -3,8 +3,9 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { homeFor, useAuth } from '@/auth/AuthProvider'
 import logo from '@/assets/dicom-logo-transparent.png'
+// Unsplash: https://unsplash.com/photos/the-interior-of-a-car-with-a-steering-wheel-a6vyY0yV_bc
+import carInterior from '@/assets/login-car-interior.jpg'
 import { LoadingButton } from '@/components/LoadingButton'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/lib/api'
@@ -35,14 +36,18 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="items-center gap-2">
-          <img src={logo} alt="Dicomm" className="h-8 w-auto dark:rounded-md dark:bg-white dark:px-2.5 dark:py-1.5" />
-          <h1 className="text-xl font-semibold">Fleet Logbook</h1>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <div className="flex min-h-screen">
+      <div className="flex flex-1 flex-col justify-center px-8 py-12 sm:px-12 lg:flex-none lg:basis-2/5 lg:px-16">
+        <div className="mx-auto w-full max-w-sm">
+          <img
+            src={logo}
+            alt="Dicomm McCann"
+            className="mb-10 h-7 w-auto dark:rounded-md dark:bg-white dark:px-2.5 dark:py-1.5"
+          />
+          <h1 className="text-3xl font-bold leading-tight">Fleet Logbook</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Sign in to record trips and check mileage.</p>
+
+          <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="username">Username or email</Label>
               <Input
@@ -83,8 +88,13 @@ export default function Login() {
               Sign in
             </LoadingButton>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
+
+      <aside className="relative hidden flex-1 overflow-hidden bg-[#101010] lg:block">
+        <img src={carInterior} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-black/40" />
+      </aside>
     </div>
   )
 }

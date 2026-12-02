@@ -81,3 +81,34 @@ describe('MyTrips', () => {
     expect(screen.getByText('2025-09-12')).toBeInTheDocument()
   })
 })
+
+describe('Vehicles paging and search', () => {
+  const cars = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ _id: `c${i}`, name: `Car ${i}`, plate: `P${i}`, currentMileage: 1, isActive: true }))
+
+  it('asks for one page at a time and moves between pages', async () => {
+    const calls = mockApi({
+      'GET /api/cars/available': (req) => ({
+        status: 200,
+        body: { items: cars(12), total: 30, page: Number(req.search.get('page')), pageSize: 12 },
+      }),
+    })
+    wrap(<Vehicles />, '/vehicles')
+    await screen.findByText('Car 0')
+    expect(calls[0].search.get('pageSize')).toBe('12')
+    await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+    await screen.findByText('Car 0')
+    expect(calls.at(-1)!.search.get('page')).toBe('2')
+  })
+
+  it('searches by name or plate and returns to page 1', async () => {
+    const calls = mockApi({
+      'GET /api/cars/available': () => ({ status: 200, body: { items: cars(2), total: 2, page: 1, pageSize: 12 } }),
+    })
+    wrap(<Vehicles />, '/vehicles')
+    await screen.findByText('Car 0')
+    await userEvent.type(screen.getByRole('searchbox', { name: /search vehicles/i }), 'AEQ')
+    await vi.waitFor(() => expect(calls.at(-1)!.search.get('q')).toBe('AEQ'))
+    expect(calls.at(-1)!.search.get('page')).toBe('1')
+  })
+})
