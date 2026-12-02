@@ -34,7 +34,7 @@ export async function setActive(
   const flipped = await Model.findOneAndUpdate(
     { _id: entityId, isActive: !active },
     { isActive: active },
-    { new: true },
+    { returnDocument: 'after' },
   );
 
   if (!flipped) {

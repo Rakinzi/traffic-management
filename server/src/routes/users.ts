@@ -81,7 +81,7 @@ export function usersRouter(): Router {
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) throw new HttpError(422, 'Invalid user details');
     try {
-      const user = await User.findByIdAndUpdate(req.params.id, parsed.data, { new: true });
+      const user = await User.findByIdAndUpdate(req.params.id, parsed.data, { returnDocument: 'after' });
       if (!user) throw new HttpError(404, 'User not found');
       res.json(publicUser(user));
     } catch (err) {
