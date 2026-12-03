@@ -53,6 +53,8 @@ describe('cars API', () => {
     const { agent } = await agentWithLogin(app, 'admin');
     expect((await agent.get('/api/cars?status=inactive')).body.counts).toEqual({ all: 3, active: 2, inactive: 1 });
     expect((await agent.get('/api/cars?q=toyota')).body.counts).toEqual({ all: 2, active: 1, inactive: 1 });
+    const { agent: driver } = await agentWithLogin(app, 'driver');
+    expect((await driver.get('/api/cars/available')).body).not.toHaveProperty('counts');
   });
 
   it('search escapes regex characters and tolerates a huge pageSize', async () => {

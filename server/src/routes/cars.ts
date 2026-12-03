@@ -34,7 +34,9 @@ async function list(query: Record<string, unknown>, forceActive: boolean) {
       .limit(pageSize)
       .lean(),
     Car.countDocuments(filter),
-    Car.aggregate<{ _id: boolean; n: number }>([{ $match: searchFilter(q) }, { $group: { _id: '$isActive', n: { $sum: 1 } } }]),
+    forceActive
+      ? []
+      : Car.aggregate<{ _id: boolean; n: number }>([{ $match: searchFilter(q) }, { $group: { _id: '$isActive', n: { $sum: 1 } } }]),
   ]);
   const active = byStatus.find((g) => g._id === true)?.n ?? 0;
   const inactive = byStatus.find((g) => g._id === false)?.n ?? 0;
@@ -49,7 +51,10 @@ async function list(query: Record<string, unknown>, forceActive: boolean) {
     tripCount: byCar.get(String(c._id))?.tripCount ?? 0,
     lastTripAt: byCar.get(String(c._id))?.lastTripAt ?? null,
   }));
-  return { ...paginated(withUsage, total, page, pageSize), counts: { all: active + inactive, active, inactive } };
+  // Only the admin list reports counts: the driver-facing list must not reveal how many cars are inactive.
+  return forceActive
+    ? paginated(withUsage, total, page, pageSize)
+    : { ...paginated(withUsage, total, page, pageSize), counts: { all: active + inactive, active, inactive } };
 }
 
 const rawImage = express.raw({ type: () => true, limit: '12mb' });
