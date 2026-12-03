@@ -5,11 +5,10 @@ import { BarChart } from '@/components/BarChart'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Panel } from '@/components/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
-import { buttonVariants } from '@/components/ui/button'
+import { NavButton } from '@/components/NavButton'
 import { api } from '@/lib/api'
 import { km, shortDate } from '@/lib/format'
 import { monthBars, type MonthPoint } from '@/lib/series'
-import { cn } from '@/lib/utils'
 
 interface DriverDashboard {
   month: { trips: number; distance: number }
@@ -36,9 +35,9 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-semibold">{`Hi, ${firstName}`}</h1>
-        <Link to="/vehicles" className={cn(buttonVariants({ size: 'lg' }), 'h-12 w-full text-base sm:w-auto sm:px-8')}>
+        <NavButton to="/vehicles" size="lg" className="w-full sm:w-auto">
           Record journey
-        </Link>
+        </NavButton>
       </div>
 
       {isPending ? (

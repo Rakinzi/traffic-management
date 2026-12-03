@@ -1,3 +1,4 @@
+import { formatDay } from '@/lib/format'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export interface Trip {
@@ -34,7 +35,7 @@ export function TripDetail({ trip, onClose }: { trip: Trip | null; onClose: () =
           <>
             <DialogHeader>
               <DialogTitle>{trip.destination}</DialogTitle>
-              <DialogDescription className="font-mono">{trip.date.slice(0, 10)}</DialogDescription>
+              <DialogDescription className="font-mono">{formatDay(trip.date)}</DialogDescription>
             </DialogHeader>
             <dl className="divide-y">
               {trip.driver && <Row label="Driver">{trip.driver.name}</Row>}

@@ -7,6 +7,7 @@ import { EntityTable, type Column } from '@/components/admin/EntityTable'
 import { HistorySheet } from '@/components/admin/HistorySheet'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { StatusDialog } from '@/components/admin/StatusDialog'
+import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 
 const columns: Column<Driver>[] = [
@@ -29,12 +30,9 @@ export default function Drivers() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Drivers</h1>
-        <p className="text-sm text-muted-foreground">
-          Deactivate people who have left. They lose access immediately; their mileage history is kept. Delete is only for accounts with no trips.
-        </p>
-      </div>
+      <PageHeader title="Drivers">
+        Deactivate people who have left. They lose access immediately; their mileage history is kept. Delete is only for accounts with no trips.
+      </PageHeader>
 
       <EntityTable<Driver>
         queryKey="drivers"

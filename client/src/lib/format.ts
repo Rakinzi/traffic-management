@@ -2,9 +2,20 @@ const numbers = new Intl.NumberFormat('en-GB')
 
 export const km = (n: number) => `${numbers.format(n)} km`
 
-/** "02 Dec", read in UTC because trip dates are stored as UTC days. */
-export const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// Built by hand, not with toLocaleDateString: some ICU versions spell September "Sept", which would make
+// the same date read differently from one browser to the next. Read in UTC because trip dates are UTC days.
+function parts(iso: string) {
+  const d = new Date(iso)
+  return { day: d.getUTCDate(), month: MONTHS[d.getUTCMonth()], year: d.getUTCFullYear() }
+}
+
+/** "2 Dec" */
+export const shortDate = (iso: string) => {
+  const { day, month } = parts(iso)
+  return `${day} ${month}`
+}
 
 export const dateTime = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -16,6 +27,8 @@ export function changeLabel(current: number, previous: number): string {
   return `${pct > 0 ? 'Up' : 'Down'} ${Math.abs(pct)}% on last month`
 }
 
-/** "20 Nov 2026", read in UTC for the same reason as shortDate. */
-export const formatDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+/** "20 Nov 2026" */
+export const formatDay = (iso: string) => {
+  const { day, month, year } = parts(iso)
+  return `${day} ${month} ${year}`
+}

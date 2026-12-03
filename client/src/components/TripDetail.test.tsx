@@ -22,7 +22,7 @@ describe('TripDetail', () => {
     render(<TripDetail trip={trip} onClose={() => {}} />)
     const d = screen.getByRole('dialog')
     expect(d).toHaveTextContent('Eastgate Mall, Harare')
-    expect(d).toHaveTextContent('2026-03-04')
+    expect(d).toHaveTextContent('4 Mar 2026')
     expect(d).toHaveTextContent('Mercedes Benz AEF8596')
     expect(d).toHaveTextContent('Delta')
     expect(d).toHaveTextContent('4521')

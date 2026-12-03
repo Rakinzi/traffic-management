@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/button'
+import { useEffect, useState } from 'react'
+import { LoadingButton } from '@/components/LoadingButton'
 
 /** Page numbers to show: first, last, and a window around the current page, with … for gaps. */
 export function pageItems(page: number, pages: number): (number | '…')[] {
@@ -15,46 +16,58 @@ export function Pagination({
   total,
   pageSize,
   onPage,
+  loading = false,
 }: {
   page: number
   total: number
   pageSize: number
   onPage: (page: number) => void
+  /** True while the next page is being fetched; the button that was clicked shows the spinner. */
+  loading?: boolean
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize))
+  const [target, setTarget] = useState<number | null>(null)
+  useEffect(() => {
+    if (!loading) setTarget(null)
+  }, [loading])
+  const go = (n: number) => {
+    setTarget(n)
+    onPage(n)
+  }
   if (pages <= 1) return null
   return (
     <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
       <span>{total.toLocaleString()} total</span>
       <div className="flex flex-wrap items-center gap-1">
-        <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <LoadingButton size="sm" variant="outline" disabled={page <= 1} loading={loading && target === page - 1} onClick={() => go(page - 1)}>
           Previous
-        </Button>
+        </LoadingButton>
         {pageItems(page, pages).map((item, i) =>
           item === '…' ? (
             <span key={`gap-${i}`} aria-hidden className="px-1">
               …
             </span>
           ) : (
-            <Button
+            <LoadingButton
               key={item}
               size="sm"
               variant={item === page ? 'default' : 'outline'}
               aria-label={`Page ${item}`}
               aria-current={item === page ? 'page' : undefined}
               className="hidden min-w-8 font-mono tabular-nums sm:inline-flex"
-              onClick={() => onPage(item)}
+              loading={loading && target === item}
+              onClick={() => go(item)}
             >
               {item}
-            </Button>
+            </LoadingButton>
           ),
         )}
         <span className="px-2 sm:hidden">
           Page {page} of {pages}
         </span>
-        <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        <LoadingButton size="sm" variant="outline" disabled={page >= pages} loading={loading && target === page + 1} onClick={() => go(page + 1)}>
           Next
-        </Button>
+        </LoadingButton>
       </div>
     </nav>
   )

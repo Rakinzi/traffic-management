@@ -6,7 +6,8 @@ import { ClientPicker, type ClientOption } from '@/components/ClientPicker'
 import { DestinationInput, type Place } from '@/components/DestinationInput'
 import { DestinationMap } from '@/components/DestinationMap'
 import { LoadingButton } from '@/components/LoadingButton'
-import { Button } from '@/components/ui/button'
+import { NavButton } from '@/components/NavButton'
+import { PageHeader } from '@/components/PageHeader'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -78,7 +79,7 @@ export default function NewTrip() {
       <Card className="max-w-md">
         <CardContent className="space-y-3 text-center">
           <p>That vehicle is no longer available.</p>
-          <Button onClick={() => navigate('/vehicles')}>Choose another vehicle</Button>
+          <NavButton to="/vehicles">Choose another vehicle</NavButton>
         </CardContent>
       </Card>
     )
@@ -137,13 +138,9 @@ export default function NewTrip() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Record a journey</h1>
-        <p className="text-sm text-muted-foreground">
-          You are using <span className="font-medium text-foreground">{car.name}</span>{' '}
-          <span className="font-mono">{car.plate}</span>
-        </p>
-      </div>
+      <PageHeader title="Record a journey">
+        You are using <span className="font-medium text-foreground">{car.name}</span> <span className="font-mono">{car.plate}</span>
+      </PageHeader>
 
       <ClientPicker value={client} onChange={setClient} />
 
@@ -231,9 +228,9 @@ export default function NewTrip() {
           Record trip
         </LoadingButton>
         {conflict && (
-          <Button type="button" variant="outline" size="lg" onClick={() => navigate('/vehicles')}>
+          <NavButton type="button" variant="outline" size="lg" to="/vehicles">
             Choose another vehicle
-          </Button>
+          </NavButton>
         )}
       </div>
     </form>

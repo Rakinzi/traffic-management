@@ -11,6 +11,7 @@ import { EntityTable, type Column } from '@/components/admin/EntityTable'
 import { HistorySheet } from '@/components/admin/HistorySheet'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { StatusDialog } from '@/components/admin/StatusDialog'
+import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 
 const columns: Column<CarWithUsage>[] = [
@@ -43,12 +44,9 @@ export default function Cars() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Cars</h1>
-        <p className="text-sm text-muted-foreground">
-          Deactivate cars that have left the fleet. They stop appearing for new trips; past trips and reports are kept.
-        </p>
-      </div>
+      <PageHeader title="Cars">
+        Deactivate cars that have left the fleet. They stop appearing for new trips; past trips and reports are kept.
+      </PageHeader>
 
       <EntityTable<CarWithUsage>
         queryKey="cars"

@@ -49,7 +49,7 @@ describe('Driver dashboard', () => {
     })
     wrap()
     expect(screen.getByRole('heading', { name: /hi, tinashe/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /record journey/i })).toHaveAttribute('href', '/vehicles')
+    expect(screen.getByRole('button', { name: /record journey/i })).toBeInTheDocument()
     expect(await screen.findByText('12,450 km')).toBeInTheDocument()
     expect(within(screen.getByText('This month').parentElement!).getByText('24 km')).toBeInTheDocument()
     expect(screen.getByText(/6 trips this month/i)).toBeInTheDocument()

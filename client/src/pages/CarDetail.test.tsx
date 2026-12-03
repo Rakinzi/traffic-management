@@ -54,7 +54,7 @@ describe('CarDetail', () => {
     await userEvent.click(screen.getByRole('button', { name: /eastgate mall/i }))
     expect(await screen.findByRole('dialog')).toHaveTextContent('120 km')
     await userEvent.keyboard('{Escape}')
-    await userEvent.click(screen.getByRole('link', { name: /record journey/i }))
+    await userEvent.click(screen.getByRole('button', { name: /record journey/i }))
     expect(await screen.findByText('TRIP FORM')).toBeInTheDocument()
   })
 
@@ -63,7 +63,7 @@ describe('CarDetail', () => {
     await screen.findByRole('heading', { name: 'Toyota Hilux' })
     expect(screen.getByText('Inactive')).toBeInTheDocument()
     expect(screen.getByText(/^recent trips$/i)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /record journey/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /record journey/i })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /all cars/i })).toHaveAttribute('href', '/admin/cars')
   })
 

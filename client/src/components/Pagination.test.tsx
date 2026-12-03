@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Pagination, pageItems } from './Pagination'
 
@@ -29,5 +29,17 @@ describe('Pagination', () => {
     expect(onPage).toHaveBeenCalledWith(4)
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(onPage).toHaveBeenCalledWith(2)
+  })
+
+  it('spins on the page that was clicked while the next page loads, then stops', async () => {
+    const onPage = vi.fn()
+    const { rerender } = render(<Pagination page={1} total={100} pageSize={10} onPage={onPage} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(onPage).toHaveBeenCalledWith(2)
+    rerender(<Pagination page={1} total={100} pageSize={10} onPage={onPage} loading />)
+    expect(within(screen.getByRole('button', { name: 'Next' })).getByTestId('button-spinner')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: 'Previous' })).queryByTestId('button-spinner')).not.toBeInTheDocument()
+    rerender(<Pagination page={2} total={100} pageSize={10} onPage={onPage} loading={false} />)
+    expect(screen.queryByTestId('button-spinner')).not.toBeInTheDocument()
   })
 })

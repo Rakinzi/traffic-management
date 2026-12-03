@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { LoadingButton } from '@/components/LoadingButton'
 import { TableSkeleton } from '@/components/TableSkeleton'
+import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -86,12 +87,9 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Mileage report</h1>
-        <p className="text-sm text-muted-foreground">
-          Includes deactivated cars and drivers, marked Inactive, so historical totals stay complete.
-        </p>
-      </div>
+      <PageHeader title="Mileage report">
+        Includes deactivated cars and drivers, marked Inactive, so historical totals stay complete.
+      </PageHeader>
 
       <div className="grid grid-cols-2 items-end gap-3 rounded-lg border bg-card p-4 md:flex md:flex-wrap md:gap-4">
         <div className="space-y-1.5">

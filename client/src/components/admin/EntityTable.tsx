@@ -169,7 +169,7 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
         </div>
       )}
 
-      <Pagination page={page} total={query.data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} />
+      <Pagination page={page} total={query.data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} loading={query.isFetching} />
     </div>
   )
 }

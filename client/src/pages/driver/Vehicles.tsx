@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
 import { CarCard } from '@/components/CarCard'
 import { Pagination } from '@/components/Pagination'
-import { Button } from '@/components/ui/button'
+import { NavButton } from '@/components/NavButton'
+import { PageHeader } from '@/components/PageHeader'
+import { RetryMessage } from '@/components/RetryMessage'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type Paginated } from '@/lib/api'
@@ -13,10 +14,9 @@ import { api, type Paginated } from '@/lib/api'
 const PAGE_SIZE = 12
 
 export default function Vehicles() {
-  const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isFetching, isError, refetch } = useQuery({
     queryKey: ['cars-available', { page, q }],
     queryFn: () => api<Paginated<Car>>(`/api/cars/available?${new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), q })}`),
     placeholderData: keepPreviousData,
@@ -24,10 +24,7 @@ export default function Vehicles() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Select a vehicle</h1>
-        <p className="text-sm text-muted-foreground">Pick the car you are using to record a journey.</p>
-      </div>
+      <PageHeader title="Select a vehicle">Pick the car you are using to record a journey.</PageHeader>
 
       <div className="relative max-w-sm">
         <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -51,12 +48,7 @@ export default function Vehicles() {
           ))}
         </div>
       ) : isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          Could not load vehicles.{' '}
-          <Button variant="link" onClick={() => refetch()}>
-            Try again
-          </Button>
-        </p>
+        <RetryMessage onRetry={refetch}>Could not load vehicles.</RetryMessage>
       ) : data.items.length === 0 ? (
         <p className="text-muted-foreground">{q ? 'No vehicles match that search.' : 'No vehicles are available right now.'}</p>
       ) : (
@@ -67,16 +59,16 @@ export default function Vehicles() {
               car={c}
               to={`/vehicles/${c._id}`}
               action={
-                <Button className="w-full" onClick={() => navigate(`/trips/new?car=${c._id}`)}>
+                <NavButton className="w-full" to={`/trips/new?car=${c._id}`}>
                   Record journey
-                </Button>
+                </NavButton>
               }
             />
           ))}
         </div>
       )}
 
-      <Pagination page={page} total={data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} />
+      <Pagination page={page} total={data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} loading={isFetching} />
     </div>
   )
 }

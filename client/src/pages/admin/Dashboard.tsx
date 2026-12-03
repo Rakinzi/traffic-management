@@ -5,6 +5,7 @@ import { BarChart } from '@/components/BarChart'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Panel } from '@/components/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PageHeader } from '@/components/PageHeader'
 import { api } from '@/lib/api'
 import { dayBars, monthBars, type DayPoint, type MonthPoint } from '@/lib/series'
 import { changeLabel, dateTime, km, shortDate } from '@/lib/format'
@@ -56,10 +57,9 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">{monthName}</p>
-      </div>
+      <PageHeader title="Dashboard">
+        {monthName}
+      </PageHeader>
 
       {isPending ? (
         <div role="status" aria-label="Loading" className="space-y-4">

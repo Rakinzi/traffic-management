@@ -1,4 +1,4 @@
-import { changeLabel, km } from './format'
+import { changeLabel, formatDay, km, shortDate } from './format'
 
 describe('km', () => {
   it('groups thousands and appends the unit', () => {
@@ -18,5 +18,13 @@ describe('changeLabel', () => {
   it('does not divide by zero when there was no distance last month', () => {
     expect(changeLabel(25, 0)).toBe('No trips last month')
     expect(changeLabel(0, 0)).toBe('No trips yet')
+  })
+})
+
+describe('dates read the same everywhere', () => {
+  it('spells every month with three letters, September included', () => {
+    expect(formatDay('2025-09-12T00:00:00.000Z')).toBe('12 Sep 2025')
+    expect(shortDate('2025-09-02T00:00:00.000Z')).toBe('2 Sep')
+    expect(formatDay('2026-12-02T23:30:00.000Z')).toBe('2 Dec 2026')
   })
 })

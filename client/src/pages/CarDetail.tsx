@@ -7,7 +7,8 @@ import { StatusBadge } from '@/components/admin/StatusBadge'
 import { CarGallery } from '@/components/CarGallery'
 import { PlateChip } from '@/components/PlateChip'
 import { TripDetail, type Trip } from '@/components/TripDetail'
-import { buttonVariants } from '@/components/ui/button'
+import { NavButton } from '@/components/NavButton'
+import { TripRow } from '@/components/TripRow'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { formatDay } from '@/lib/format'
@@ -63,7 +64,7 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
 
   const { car, stats, recentTrips } = data
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {backLink}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
@@ -75,7 +76,7 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
               <PlateChip plate={car.plate} className="px-2.5 py-1 text-sm" />
               {admin && <StatusBadge active={car.isActive} />}
             </div>
-            <h1 className="text-3xl font-semibold leading-tight">{car.name}</h1>
+            <h1 className="text-2xl font-semibold">{car.name}</h1>
           </div>
 
           <div>
@@ -99,9 +100,9 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
           </dl>
 
           {!admin && car.isActive && (
-            <Link to={`/trips/new?car=${car._id}`} className={buttonVariants({ size: 'lg', className: 'w-full' })}>
+            <NavButton to={`/trips/new?car=${car._id}`} size="lg" className="w-full">
               Record journey
-            </Link>
+            </NavButton>
           )}
         </div>
       </div>
@@ -113,23 +114,14 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
             {admin ? 'No trips have been recorded in this car.' : 'You have not driven this car yet.'}
           </p>
         ) : (
-          <ul className="divide-y rounded-lg border bg-card">
+          <ul className="space-y-3">
             {recentTrips.map((t) => (
               <li key={t._id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected({ ...t, car: t.car ?? { name: car.name, plate: car.plate, isActive: car.isActive } })}
-                  className="flex w-full items-center justify-between gap-4 p-4 text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{t.destination}</span>
-                    <span className="block text-sm text-muted-foreground">
-                      <span className="font-mono">{formatDay(t.date)}</span>
-                      {admin && t.driver ? `, ${t.driver.name}` : ''}
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-mono text-sm">{(t.endMileage - t.startMileage).toLocaleString()} km</span>
-                </button>
+                <TripRow
+                  trip={{ ...t, car: t.car ?? { name: car.name, plate: car.plate, isActive: car.isActive } }}
+                  detail={admin ? t.driver?.name : undefined}
+                  onOpen={setSelected}
+                />
               </li>
             ))}
           </ul>
