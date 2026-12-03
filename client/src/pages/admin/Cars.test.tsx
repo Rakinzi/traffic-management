@@ -151,3 +151,31 @@ describe('Cars grid and list', () => {
     await waitFor(() => expect(calls.at(-1)!.search.get('status')).toBe('inactive'))
   })
 })
+
+describe('Cars list details', () => {
+  it('shows counts on the status chips and in the heading, and a footer with how many are shown', async () => {
+    mockApi({ 'GET /api/cars': () => ({ status: 200, body: { items: cars, total: 2, page: 1, pageSize: 20, counts: { all: 2, active: 1, inactive: 1 } } }) })
+    renderCars()
+    await screen.findByText('Toyota Allex')
+    expect(await screen.findByLabelText('2 in total')).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Status filter' })).getByRole('button', { name: /Inactive\s*1/ })).toBeInTheDocument()
+    expect(screen.getByText('Showing 2 of 2 cars')).toBeInTheDocument()
+    expect(screen.getByText('Sorted by name, A to Z')).toBeInTheDocument()
+  })
+
+  it('writes plates with a space and says Never driven for a car with no trips', async () => {
+    mockApi({ 'GET /api/cars': list })
+    renderCars()
+    await screen.findByText('Toyota Allex')
+    expect(screen.getByText('AEQ 9639')).toBeInTheDocument()
+    expect(screen.getAllByText('Never driven')).toHaveLength(2)
+  })
+
+  it('the / key jumps to the search box', async () => {
+    mockApi({ 'GET /api/cars': list })
+    renderCars()
+    await screen.findByText('Toyota Allex')
+    await userEvent.keyboard('/')
+    expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus()
+  })
+})

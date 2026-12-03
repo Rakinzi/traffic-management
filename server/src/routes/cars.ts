@@ -26,14 +26,18 @@ function searchFilter(q: string) {
 async function list(query: Record<string, unknown>, forceActive: boolean) {
   const { page, pageSize, q, status } = parseListQuery(query);
   const filter = { ...searchFilter(q), ...(forceActive ? { isActive: true } : statusFilter(status)) };
-  const [items, total] = await Promise.all([
+  // Counts for the All / Active / Inactive chips: they follow the search but not the status chip, so they stay put while you switch.
+  const [items, total, byStatus] = await Promise.all([
     Car.find(filter)
       .sort({ name: 1, plate: 1 })
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .lean(),
     Car.countDocuments(filter),
+    Car.aggregate<{ _id: boolean; n: number }>([{ $match: searchFilter(q) }, { $group: { _id: '$isActive', n: { $sum: 1 } } }]),
   ]);
+  const active = byStatus.find((g) => g._id === true)?.n ?? 0;
+  const inactive = byStatus.find((g) => g._id === false)?.n ?? 0;
   // One grouped query for the cars on this page, so each card can show how much the car is used.
   const usage = await Trip.aggregate([
     { $match: { carId: { $in: items.map((c) => c._id) } } },
@@ -45,7 +49,7 @@ async function list(query: Record<string, unknown>, forceActive: boolean) {
     tripCount: byCar.get(String(c._id))?.tripCount ?? 0,
     lastTripAt: byCar.get(String(c._id))?.lastTripAt ?? null,
   }));
-  return paginated(withUsage, total, page, pageSize);
+  return { ...paginated(withUsage, total, page, pageSize), counts: { all: active + inactive, active, inactive } };
 }
 
 const rawImage = express.raw({ type: () => true, limit: '12mb' });

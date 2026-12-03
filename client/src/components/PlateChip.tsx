@@ -4,10 +4,10 @@ import { cn } from '@/lib/utils'
 const plate = 'border-[oklch(0.32_0.05_85)] bg-[oklch(0.86_0.17_92)] text-[oklch(0.2_0.02_85)]'
 
 /** A number plate, set apart from the car's name so it can be matched against the real one. */
-export function PlateChip({ plate: number, className }: { plate: string; className?: string }) {
+export function PlateChip({ plate: number, className, spaced }: { plate: string; className?: string; spaced?: boolean }) {
   return (
     <span className={cn('inline-block rounded-md border px-2 py-0.5 font-mono text-xs font-semibold tracking-wider', plate, className)}>
-      {number}
+      {spaced ? number.replace(/^([A-Z]+)(\d)/, '$1 $2') : number}
     </span>
   )
 }

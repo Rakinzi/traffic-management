@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { History, Pencil, Plus } from 'lucide-react'
+import { Bike, Car as CarIcon, History, Pencil, Plus, Power } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
@@ -9,7 +9,7 @@ import type { CarWithUsage } from '@/components/CarCard'
 import { PlateChip } from '@/components/PlateChip'
 import type { ReactNode } from 'react'
 import { formatDay } from '@/lib/format'
-import { EntityTable, type Column } from '@/components/admin/EntityTable'
+import { EntityTable, type Column, type Counts } from '@/components/admin/EntityTable'
 import { HistorySheet } from '@/components/admin/HistorySheet'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { StatusDialog } from '@/components/admin/StatusDialog'
@@ -21,18 +21,31 @@ const columns: Column<CarWithUsage>[] = [
     header: 'Name',
     cell: (c) => (
       <span className="flex items-center gap-3">
-        <CarPhoto car={c} className="size-10 rounded-md" />
-        <Link to={`/admin/cars/${c._id}`} className="font-medium hover:underline">
+        <CarPhoto
+          car={c}
+          className="size-11 rounded-lg border"
+          iconClassName="size-5"
+          icon={/\b(bike|motorbike|motorcycle)\b/i.test(c.name) ? Bike : CarIcon}
+        />
+        <Link to={`/admin/cars/${c._id}`} className="font-semibold hover:underline">
           {c.name}
         </Link>
       </span>
     ),
   },
-  { header: 'Plate', cell: (c) => <PlateChip plate={c.plate} /> },
-  { header: 'Mileage', cell: (c) => <span className="font-mono">{c.currentMileage.toLocaleString()} km</span> },
+  { header: 'Plate', cell: (c) => <PlateChip plate={c.plate} spaced /> },
+  {
+    header: 'Mileage',
+    className: 'text-right',
+    cell: (c) => (
+      <span className="font-mono tabular-nums">
+        {c.currentMileage.toLocaleString()} <span className="text-muted-foreground">km</span>
+      </span>
+    ),
+  },
   {
     header: 'Last driven',
-    cell: (c) => <span className="text-muted-foreground">{c.lastTripAt ? formatDay(c.lastTripAt) : 'Never'}</span>,
+    cell: (c) => <span className="text-muted-foreground">{c.lastTripAt ? formatDay(c.lastTripAt) : 'Never driven'}</span>,
   },
   { header: 'Status', cell: (c) => <StatusBadge active={c.isActive} />, badge: true },
 ]
@@ -70,6 +83,7 @@ export default function Cars() {
   const [statusTarget, setStatusTarget] = useState<Car | null>(null)
   const [historyTarget, setHistoryTarget] = useState<Car | null>(null)
   const [formTarget, setFormTarget] = useState<Car | 'new' | null>(null)
+  const [counts, setCounts] = useState<Counts | null>(null)
   // The dashboard's Add car button arrives here with ?add=1: open the form once and tidy the address.
   const [params, setParams] = useSearchParams()
   useEffect(() => {
@@ -80,26 +94,36 @@ export default function Cars() {
 
   const rowActions = (c: CarWithUsage): ReactNode => (
     <div className="flex items-center justify-end gap-1">
-      <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={() => setFormTarget(c)}>
+      <Button variant="ghost" size="icon" title="Edit" aria-label={`Edit ${c.name}`} onClick={() => setFormTarget(c)}>
         <Pencil />
       </Button>
-      <Button variant="ghost" size="icon" aria-label={`History for ${c.name}`} onClick={() => setHistoryTarget(c)}>
+      <Button variant="ghost" size="icon" title="History" aria-label={`History for ${c.name}`} onClick={() => setHistoryTarget(c)}>
         <History />
       </Button>
       <Button
-        variant={c.isActive ? 'outline' : 'default'}
-        size="sm"
+        variant="ghost"
+        size="icon"
+        title={c.isActive ? 'Deactivate' : 'Reactivate'}
         aria-label={`${c.isActive ? 'Deactivate' : 'Reactivate'} ${c.name}`}
+        className={c.isActive ? 'hover:bg-destructive/10 hover:text-destructive' : 'text-primary hover:text-primary'}
         onClick={() => setStatusTarget(c)}
       >
-        {c.isActive ? 'Deactivate' : 'Reactivate'}
+        <Power />
       </Button>
     </div>
   )
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Cars">
+      <PageHeader
+        title="Cars"
+        count={counts?.all}
+        actions={
+          <Button size="lg" onClick={() => setFormTarget('new')}>
+            <Plus /> Add car
+          </Button>
+        }
+      >
         Deactivate cars that have left the fleet. They stop appearing for new trips; past trips and reports are kept.
       </PageHeader>
 
@@ -109,11 +133,9 @@ export default function Cars() {
         columns={columns}
         rowKey={(c) => c._id}
         searchPlaceholder="Search name or plate…"
-        toolbar={
-          <Button onClick={() => setFormTarget('new')}>
-            <Plus /> Add car
-          </Button>
-        }
+        noun="cars"
+        sortedBy="Sorted by name, A to Z"
+        onCounts={setCounts}
         actions={rowActions}
         renderCard={(c) => <AdminCarCard car={c} actions={rowActions(c)} />}
       />

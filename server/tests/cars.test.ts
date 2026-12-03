@@ -44,6 +44,17 @@ describe('cars API', () => {
     expect((await driver.get('/api/cars')).status).toBe(403);
   });
 
+  it('reports All / Active / Inactive counts that follow the search but not the status filter', async () => {
+    await Car.create([
+      { name: 'Toyota Allex', plate: 'AAA1' },
+      { name: 'Toyota Fielder', plate: 'BBB2', isActive: false },
+      { name: 'Mercedes Benz', plate: 'CCC3' },
+    ]);
+    const { agent } = await agentWithLogin(app, 'admin');
+    expect((await agent.get('/api/cars?status=inactive')).body.counts).toEqual({ all: 3, active: 2, inactive: 1 });
+    expect((await agent.get('/api/cars?q=toyota')).body.counts).toEqual({ all: 2, active: 1, inactive: 1 });
+  });
+
   it('search escapes regex characters and tolerates a huge pageSize', async () => {
     await Car.create({ name: 'Toyota Fielder', plate: 'AGI2489' });
     const { agent } = await agentWithLogin(app, 'admin');

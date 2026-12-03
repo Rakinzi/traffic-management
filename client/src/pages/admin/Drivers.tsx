@@ -43,6 +43,7 @@ export default function Drivers() {
       </PageHeader>
 
       <EntityTable<Driver>
+        noun="drivers"
         queryKey="drivers"
         endpoint="/api/users"
         columns={columns}

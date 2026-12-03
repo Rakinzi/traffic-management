@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { LayoutGrid, List } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { LayoutGrid, List, Search } from 'lucide-react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { LoadingButton } from '@/components/LoadingButton'
 import { TableSkeleton } from '@/components/TableSkeleton'
 import { Pagination } from '@/components/Pagination'
@@ -26,6 +26,8 @@ const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
 ]
+// The chosen chip or view reads as a raised white pill on the grey track; red stays for the page's main action.
+const SELECTED = 'bg-background text-foreground shadow-sm hover:bg-background'
 const PAGE_SIZE = 20
 
 interface Props<T> {
@@ -37,10 +39,21 @@ interface Props<T> {
   actions?: (row: T) => ReactNode
   searchPlaceholder?: string
   toolbar?: ReactNode
+  /** What the rows are called, for the "Showing 11 of 11 cars" footer. */
+  noun?: string
+  /** Shown at the right of the footer, e.g. "Sorted by name, A to Z". */
+  sortedBy?: string
+  /** Called with the status counts whenever the server sends them (the page heading shows the total). */
+  onCounts?: (counts: Counts) => void
   /** When given, a Grid/List switch appears and Grid shows one of these per row. The choice is remembered per list. */
   renderCard?: (row: T) => ReactNode
 }
 
+export interface Counts {
+  all: number
+  active: number
+  inactive: number
+}
 type View = 'list' | 'grid'
 const viewKey = (queryKey: string) => `fleet-logbook:view:${queryKey}`
 // Storage can be blocked (private windows), so a failure just means the choice is not remembered.
@@ -52,7 +65,19 @@ const savedView = (queryKey: string): View => {
   }
 }
 
-export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, searchPlaceholder, toolbar, renderCard }: Props<T>) {
+export function EntityTable<T>({
+  queryKey,
+  endpoint,
+  columns,
+  rowKey,
+  actions,
+  searchPlaceholder,
+  toolbar,
+  renderCard,
+  noun = 'rows',
+  sortedBy,
+  onCounts,
+}: Props<T>) {
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState<StatusFilter>('all')
   const [search, setSearch] = useState('')
@@ -68,6 +93,19 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
     }
   }
   const grid = !!renderCard && view === 'grid'
+  const searchRef = useRef<HTMLInputElement>(null)
+  // Press / to jump to the search box, unless you are already typing somewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || t.closest('input, textarea, select, [contenteditable], [role="dialog"]'))
+        return
+      e.preventDefault()
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -82,152 +120,215 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), status })
       if (q) params.set('q', q)
-      return api<Paginated<T>>(`${endpoint}?${params}`)
+      return api<Paginated<T> & { counts?: Counts }>(`${endpoint}?${params}`)
     },
     placeholderData: keepPreviousData,
   })
 
+  const counts = query.data?.counts
+  useEffect(() => {
+    if (counts && onCounts) onCounts(counts)
+  }, [counts?.all, counts?.active, counts?.inactive]) // eslint-disable-line react-hooks/exhaustive-deps
+  const items = query.data?.items ?? []
+  const shown = (page - 1) * PAGE_SIZE + items.length
+
+  const phoneCards = (
+    <ul className={cn('space-y-3 p-3 transition-opacity', query.isFetching && 'opacity-60')}>
+      {items.length === 0 ? (
+        <li className="py-10 text-center text-muted-foreground">Nothing matches these filters.</li>
+      ) : (
+        items.map((row) => {
+          const [title, ...rest] = columns
+          const badge = rest.find((c) => c.badge)
+          const details = rest.filter((c) => !c.badge)
+          return (
+            <li key={rowKey(row)} className="rounded-lg border bg-card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 text-base">{title.cell(row)}</div>
+                {badge && <div className="shrink-0">{badge.cell(row)}</div>}
+              </div>
+              {details.length > 0 && (
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  {details.map((c) => (
+                    <div key={c.header} className="contents">
+                      <dt className="text-muted-foreground">{c.header}</dt>
+                      <dd className="min-w-0 truncate text-right">{c.cell(row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {actions && <div className="mt-3 border-t pt-3">{actions(row)}</div>}
+            </li>
+          )
+        })
+      )}
+    </ul>
+  )
+
+  const table = (
+    <div className={cn('transition-opacity', query.isFetching && 'opacity-60')}>
+      <Table>
+        <TableHeader className="bg-muted/40">
+          <TableRow className="hover:bg-transparent">
+            {columns.map((c) => (
+              <TableHead
+                key={c.header}
+                className={cn('h-11 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground', c.className)}
+              >
+                {c.header}
+              </TableHead>
+            ))}
+            {actions && (
+              <TableHead className="h-11 px-4 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Actions
+              </TableHead>
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={columns.length + (actions ? 1 : 0)} className="py-10 text-center text-muted-foreground">
+                Nothing matches these filters.
+              </TableCell>
+            </TableRow>
+          ) : (
+            items.map((row) => (
+              <TableRow key={rowKey(row)}>
+                {columns.map((c) => (
+                  <TableCell key={c.header} className={cn('px-4 py-3', c.className)}>
+                    {c.cell(row)}
+                  </TableCell>
+                ))}
+                {actions && <TableCell className="px-4 py-3 text-right">{actions(row)}</TableCell>}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  )
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={searchPlaceholder ?? 'Search…'}
-          aria-label="Search"
-          className="w-full md:max-w-xs"
-        />
-        <div className="grid flex-1 grid-cols-3 gap-1 rounded-lg bg-muted p-1 md:flex md:flex-none" role="group" aria-label="Status filter">
-          {FILTERS.map((f) => (
-            <Button
-              key={f.value}
-              size="sm"
-              variant={status === f.value ? 'default' : 'ghost'}
-              aria-pressed={status === f.value}
-              onClick={() => {
-                setStatus(f.value)
-                setPage(1)
-              }}
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
+          <div className="relative w-full md:max-w-sm md:flex-1">
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              ref={searchRef}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={searchPlaceholder ?? 'Search…'}
+              aria-label="Search"
+              className="h-10 pl-9 pr-9"
+            />
+            <kbd
+              aria-hidden
+              className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 text-xs text-muted-foreground md:block"
             >
-              {f.label}
-            </Button>
-          ))}
-        </div>
-        {renderCard && (
-          <div className="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="View">
-            {(
-              [
-                { value: 'grid', label: 'Grid', icon: LayoutGrid },
-                { value: 'list', label: 'List', icon: List },
-              ] as const
-            ).map(({ value, label, icon: Icon }) => (
+              /
+            </kbd>
+          </div>
+          <div
+            className="grid flex-1 grid-cols-3 gap-1 rounded-lg bg-muted p-1 md:flex md:flex-none"
+            role="group"
+            aria-label="Status filter"
+          >
+            {FILTERS.map((f) => (
               <Button
-                key={value}
+                key={f.value}
                 size="sm"
-                variant={view === value ? 'default' : 'ghost'}
-                aria-pressed={view === value}
-                onClick={() => chooseView(value)}
+                variant="ghost"
+                className={status === f.value ? SELECTED : 'text-muted-foreground'}
+                aria-pressed={status === f.value}
+                onClick={() => {
+                  setStatus(f.value)
+                  setPage(1)
+                }}
               >
-                <Icon aria-hidden="true" /> {label}
+                {f.label}
+                {counts && (
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 text-xs tabular-nums',
+                      status === f.value ? 'bg-foreground text-background' : 'bg-background text-muted-foreground',
+                    )}
+                  >
+                    {counts[f.value]}
+                  </span>
+                )}
               </Button>
             ))}
           </div>
-        )}
-        <div className="w-full md:ml-auto md:w-auto [&>*]:max-md:w-full">{toolbar}</div>
-      </div>
-
-      {query.isPending && grid ? (
-        <div role="status" aria-label="Loading" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-72" />
-          ))}
-        </div>
-      ) : query.isPending ? (
-        <TableSkeleton rows={6} cols={columns.length + (actions ? 1 : 0)} />
-      ) : query.isError ? (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/30 p-4 text-sm text-destructive">
-          Could not load this list.
-          <LoadingButton size="sm" variant="outline" onClick={() => query.refetch()}>
-            Try again
-          </LoadingButton>
-        </div>
-      ) : grid ? (
-        query.data.items.length === 0 ? (
-          <p className="rounded-lg border bg-card py-10 text-center text-muted-foreground">Nothing matches these filters.</p>
-        ) : (
-          <ul className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-3 transition-opacity', query.isFetching && 'opacity-60')}>
-            {query.data.items.map((row) => (
-              <li key={rowKey(row)}>{renderCard!(row)}</li>
-            ))}
-          </ul>
-        )
-      ) : phone ? (
-        <ul className={cn('space-y-3 transition-opacity', query.isFetching && 'opacity-60')}>
-          {query.data.items.length === 0 ? (
-            <li className="rounded-lg border bg-card py-10 text-center text-muted-foreground">Nothing matches these filters.</li>
-          ) : (
-            query.data.items.map((row) => {
-              const [title, ...rest] = columns
-              const badge = rest.find((c) => c.badge)
-              const details = rest.filter((c) => !c.badge)
-              return (
-                <li key={rowKey(row)} className="rounded-lg border bg-card p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 text-base">{title.cell(row)}</div>
-                    {badge && <div className="shrink-0">{badge.cell(row)}</div>}
-                  </div>
-                  {details.length > 0 && (
-                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                      {details.map((c) => (
-                        <div key={c.header} className="contents">
-                          <dt className="text-muted-foreground">{c.header}</dt>
-                          <dd className="min-w-0 truncate text-right">{c.cell(row)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  {actions && <div className="mt-3 border-t pt-3">{actions(row)}</div>}
-                </li>
-              )
-            })
+          {renderCard && (
+            <div className="ml-auto flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="View">
+              {(
+                [
+                  { value: 'grid', label: 'Grid', icon: LayoutGrid },
+                  { value: 'list', label: 'List', icon: List },
+                ] as const
+              ).map(({ value, label, icon: Icon }) => (
+                <Button
+                  key={value}
+                  size="icon-sm"
+                  variant="ghost"
+                  className={view === value ? SELECTED : 'text-muted-foreground'}
+                  aria-pressed={view === value}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => chooseView(value)}
+                >
+                  <Icon aria-hidden="true" />
+                </Button>
+              ))}
+            </div>
           )}
-        </ul>
-      ) : (
-        <div className={cn('rounded-lg border bg-card transition-opacity', query.isFetching && 'opacity-60')}>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((c) => (
-                  <TableHead key={c.header} className={c.className}>
-                    {c.header}
-                  </TableHead>
-                ))}
-                {actions && <TableHead className="text-right">Actions</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {query.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={columns.length + (actions ? 1 : 0)} className="py-10 text-center text-muted-foreground">
-                    Nothing matches these filters.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                query.data.items.map((row) => (
-                  <TableRow key={rowKey(row)}>
-                    {columns.map((c) => (
-                      <TableCell key={c.header} className={c.className}>
-                        {c.cell(row)}
-                      </TableCell>
-                    ))}
-                    {actions && <TableCell className="text-right">{actions(row)}</TableCell>}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          {toolbar && <div className="w-full md:w-auto [&>*]:max-md:w-full">{toolbar}</div>}
         </div>
-      )}
+
+        {query.isPending && grid ? (
+          <div role="status" aria-label="Loading" className="grid gap-4 border-t p-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-72" />
+            ))}
+          </div>
+        ) : query.isPending ? (
+          <div className="border-t">
+            <TableSkeleton rows={6} cols={columns.length + (actions ? 1 : 0)} />
+          </div>
+        ) : query.isError ? (
+          <div role="alert" className="flex items-center gap-3 border-t p-4 text-sm text-destructive">
+            Could not load this list.
+            <LoadingButton size="sm" variant="outline" onClick={() => query.refetch()}>
+              Try again
+            </LoadingButton>
+          </div>
+        ) : grid ? (
+          items.length === 0 ? (
+            <p className="border-t py-10 text-center text-muted-foreground">Nothing matches these filters.</p>
+          ) : (
+            <ul
+              className={cn('grid gap-4 border-t p-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3', query.isFetching && 'opacity-60')}
+            >
+              {items.map((row) => (
+                <li key={rowKey(row)}>{renderCard!(row)}</li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <div className="border-t">{phone ? phoneCards : table}</div>
+        )}
+
+        {query.data && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground">
+            <span>
+              Showing {shown.toLocaleString()} of {query.data.total.toLocaleString()} {noun}
+            </span>
+            {sortedBy && <span>{sortedBy}</span>}
+          </div>
+        )}
+      </div>
 
       <Pagination page={page} total={query.data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} loading={query.isFetching} />
     </div>
