@@ -137,7 +137,7 @@ describe('MyTrips detail', () => {
         status: 200,
         body: {
           items: [
-            { _id: 'c1', name: 'Hilux', plate: 'AEF7146', currentMileage: 88360, isActive: true, tripCount: 4, lastTripAt: '2026-11-20T08:00:00.000Z' },
+            { _id: 'c1', name: 'Hilux', plate: 'AEF7146', currentMileage: 88360, isActive: true, tripCount: 4, lastTripAt: '2025-01-20T08:00:00.000Z' },
             { _id: 'c2', name: 'Fielder', plate: 'AGZ2489', currentMileage: 0, isActive: true, tripCount: 0, lastTripAt: null },
           ],
           total: 2, page: 1, pageSize: 12,
@@ -146,9 +146,10 @@ describe('MyTrips detail', () => {
     })
     wrap(<Vehicles />, '/vehicles')
     expect(await screen.findByText('88,360 km')).toBeInTheDocument()
-    expect(screen.getByText(/last driven 20 nov 2026/i)).toBeInTheDocument()
+    expect(screen.getByText(/driven 20 jan 2025/i)).toBeInTheDocument()
     expect(screen.getByText('Not driven yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /hilux/i })).toHaveAttribute('href', '/vehicles/c1')
-    expect(screen.getAllByRole('button', { name: /record journey/i })).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Details for Hilux' })).toHaveAttribute('href', '/vehicles/c1')
+    await userEvent.click(screen.getByRole('button', { name: 'Record journey in Fielder' }))
+    expect(await screen.findByText('TRIP FORM')).toBeInTheDocument()
   })
 })

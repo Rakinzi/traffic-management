@@ -32,3 +32,13 @@ export const formatDay = (iso: string) => {
   const { day, month, year } = parts(iso)
   return `${day} ${month} ${year}`
 }
+
+/** "today", "yesterday", "3 days ago"; past a month it gives the date. Whole UTC days, like the trip dates. */
+export const relativeDay = (iso: string, now: Date = new Date()) => {
+  const day = (d: Date) => Math.floor(d.getTime() / 86_400_000)
+  const days = day(now) - day(new Date(iso))
+  if (days <= 0) return 'today'
+  if (days === 1) return 'yesterday'
+  if (days <= 30) return `${days} days ago`
+  return formatDay(iso)
+}

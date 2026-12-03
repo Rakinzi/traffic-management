@@ -1,4 +1,4 @@
-import { changeLabel, formatDay, km, shortDate } from './format'
+import { changeLabel, formatDay, km, relativeDay, shortDate } from './format'
 
 describe('km', () => {
   it('groups thousands and appends the unit', () => {
@@ -26,5 +26,16 @@ describe('dates read the same everywhere', () => {
     expect(formatDay('2025-09-12T00:00:00.000Z')).toBe('12 Sep 2025')
     expect(shortDate('2025-09-02T00:00:00.000Z')).toBe('2 Sep')
     expect(formatDay('2026-12-02T23:30:00.000Z')).toBe('2 Dec 2026')
+  })
+})
+
+describe('relativeDay', () => {
+  const now = new Date('2026-12-10T15:00:00.000Z')
+  it('says today, yesterday and days ago, then falls back to the date', () => {
+    expect(relativeDay('2026-12-10T08:00:00.000Z', now)).toBe('today')
+    expect(relativeDay('2026-12-09T23:00:00.000Z', now)).toBe('yesterday')
+    expect(relativeDay('2026-12-07T08:00:00.000Z', now)).toBe('3 days ago')
+    expect(relativeDay('2026-11-10T08:00:00.000Z', now)).toBe('30 days ago')
+    expect(relativeDay('2026-11-01T08:00:00.000Z', now)).toBe('1 Nov 2026')
   })
 })

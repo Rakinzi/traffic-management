@@ -4,7 +4,6 @@ import { useState } from 'react'
 import type { Car } from '@/components/admin/CarFormDialog'
 import { CarCard } from '@/components/CarCard'
 import { Pagination } from '@/components/Pagination'
-import { NavButton } from '@/components/NavButton'
 import { PageHeader } from '@/components/PageHeader'
 import { RetryMessage } from '@/components/RetryMessage'
 import { Input } from '@/components/ui/input'
@@ -42,9 +41,9 @@ export default function Vehicles() {
       </div>
 
       {isPending ? (
-        <div role="status" aria-label="Loading" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+        <div role="status" aria-label="Loading" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-40" />
+            <Skeleton key={i} className="h-28 sm:h-72" />
           ))}
         </div>
       ) : isError ? (
@@ -52,18 +51,9 @@ export default function Vehicles() {
       ) : data.items.length === 0 ? (
         <p className="text-muted-foreground">{q ? 'No vehicles match that search.' : 'No vehicles are available right now.'}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
           {data.items.map((c) => (
-            <CarCard
-              key={c._id}
-              car={c}
-              to={`/vehicles/${c._id}`}
-              action={
-                <NavButton className="w-full" to={`/trips/new?car=${c._id}`}>
-                  Record journey
-                </NavButton>
-              }
-            />
+            <CarCard key={c._id} car={c} to={`/trips/new?car=${c._id}`} detailsTo={`/vehicles/${c._id}`} />
           ))}
         </div>
       )}

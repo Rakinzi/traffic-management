@@ -1,6 +1,6 @@
 import { Car as CarIcon } from 'lucide-react'
 import { useState } from 'react'
-import { PlateChip } from '@/components/PlateChip'
+import { BigPlate } from '@/components/PlateChip'
 import { cn } from '@/lib/utils'
 
 interface PhotoCar {
@@ -18,9 +18,8 @@ export function CarPhoto({ car, className, showPlate }: { car: PhotoCar; classNa
   const [failed, setFailed] = useState(false)
   if (!car.imageVersion || failed) {
     return (
-      <div className={cn('flex shrink-0 flex-col items-center justify-center gap-3 bg-muted text-muted-foreground', className)}>
-        <CarIcon className="size-10 opacity-60" aria-hidden="true" />
-        {showPlate && car.plate && <PlateChip plate={car.plate} className="text-foreground" />}
+      <div className={cn('flex shrink-0 items-center justify-center bg-muted text-muted-foreground', className)}>
+        {showPlate && car.plate ? <BigPlate plate={car.plate} /> : <CarIcon className="size-10 opacity-60" aria-hidden="true" />}
       </div>
     )
   }

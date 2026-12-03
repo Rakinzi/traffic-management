@@ -22,7 +22,7 @@ export function CarGallery({ car }: { car: { _id: string; name: string; plate: s
     return (
       <div className="flex aspect-[3/2] w-full flex-col items-center justify-center gap-3 rounded-xl bg-muted text-muted-foreground">
         <CarIcon className="size-10" aria-hidden />
-        <PlateChip plate={car.plate} className="text-base text-foreground" />
+        <PlateChip plate={car.plate} className="px-3 py-1 text-base" />
         <p className="text-sm">No photos yet</p>
       </div>
     )
