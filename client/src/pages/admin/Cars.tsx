@@ -7,6 +7,7 @@ import { CarFormDialog, type Car } from '@/components/admin/CarFormDialog'
 import { CarPhoto } from '@/components/CarPhoto'
 import type { CarWithUsage } from '@/components/CarCard'
 import { PlateChip } from '@/components/PlateChip'
+import type { ReactNode } from 'react'
 import { formatDay } from '@/lib/format'
 import { EntityTable, type Column } from '@/components/admin/EntityTable'
 import { HistorySheet } from '@/components/admin/HistorySheet'
@@ -36,6 +37,33 @@ const columns: Column<CarWithUsage>[] = [
   { header: 'Status', cell: (c) => <StatusBadge active={c.isActive} />, badge: true },
 ]
 
+/** One car as a card for the grid view: photo (or its plate), the facts, then the same actions as the list row. */
+function AdminCarCard({ car, actions }: { car: CarWithUsage; actions: ReactNode }) {
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border bg-card">
+      <CarPhoto car={car} showPlate className="aspect-[16/10] w-full" />
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <Link to={`/admin/cars/${car._id}`} className="block truncate font-medium hover:underline">
+              {car.name}
+            </Link>
+            <PlateChip plate={car.plate} />
+          </div>
+          <StatusBadge active={car.isActive} />
+        </div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Mileage</dt>
+          <dd className="text-right font-mono">{car.currentMileage.toLocaleString()} km</dd>
+          <dt className="text-muted-foreground">Last driven</dt>
+          <dd className="text-right text-muted-foreground">{car.lastTripAt ? formatDay(car.lastTripAt) : 'Never'}</dd>
+        </dl>
+        <div className="mt-auto border-t pt-3">{actions}</div>
+      </div>
+    </article>
+  )
+}
+
 export default function Cars() {
   const qc = useQueryClient()
   const refresh = () => qc.invalidateQueries({ queryKey: ['cars'] })
@@ -49,6 +77,25 @@ export default function Cars() {
     setFormTarget('new')
     setParams({}, { replace: true })
   }, [params, setParams])
+
+  const rowActions = (c: CarWithUsage): ReactNode => (
+    <div className="flex items-center justify-end gap-1">
+      <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={() => setFormTarget(c)}>
+        <Pencil />
+      </Button>
+      <Button variant="ghost" size="icon" aria-label={`History for ${c.name}`} onClick={() => setHistoryTarget(c)}>
+        <History />
+      </Button>
+      <Button
+        variant={c.isActive ? 'outline' : 'default'}
+        size="sm"
+        aria-label={`${c.isActive ? 'Deactivate' : 'Reactivate'} ${c.name}`}
+        onClick={() => setStatusTarget(c)}
+      >
+        {c.isActive ? 'Deactivate' : 'Reactivate'}
+      </Button>
+    </div>
+  )
 
   return (
     <div className="space-y-6">
@@ -67,24 +114,8 @@ export default function Cars() {
             <Plus /> Add car
           </Button>
         }
-        actions={(c) => (
-          <div className="flex items-center justify-end gap-1">
-            <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={() => setFormTarget(c)}>
-              <Pencil />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label={`History for ${c.name}`} onClick={() => setHistoryTarget(c)}>
-              <History />
-            </Button>
-            <Button
-              variant={c.isActive ? 'outline' : 'default'}
-              size="sm"
-              aria-label={`${c.isActive ? 'Deactivate' : 'Reactivate'} ${c.name}`}
-              onClick={() => setStatusTarget(c)}
-            >
-              {c.isActive ? 'Deactivate' : 'Reactivate'}
-            </Button>
-          </div>
-        )}
+        actions={rowActions}
+        renderCard={(c) => <AdminCarCard car={c} actions={rowActions(c)} />}
       />
 
       {statusTarget && (

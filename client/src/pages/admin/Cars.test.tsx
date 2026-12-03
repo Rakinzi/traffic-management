@@ -23,7 +23,10 @@ function renderCars() {
 
 const list = () => ({ status: 200, body: { items: cars, total: 2, page: 1, pageSize: 20 } })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
 
 describe('Admin Cars', () => {
   it('shows a skeleton while loading, then the rows', async () => {
@@ -114,5 +117,37 @@ describe('Cars opened from the dashboard', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+describe('Cars grid and list', () => {
+  it('starts as a list, switches to a grid of cards with the same actions, and remembers the choice', async () => {
+    mockApi({ 'GET /api/cars': list })
+    renderCars()
+    await screen.findByText('Toyota Allex')
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Grid' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const cards = screen.getAllByRole('article')
+    expect(cards).toHaveLength(2)
+    expect(within(cards[0]).getByText('1,777,817 km')).toBeInTheDocument()
+    expect(within(cards[0]).getByRole('button', { name: 'Deactivate Toyota Allex' })).toBeInTheDocument()
+    expect(within(cards[1]).getByRole('button', { name: 'Reactivate Toyota Hiace' })).toBeInTheDocument()
+    expect(localStorage.getItem('fleet-logbook:view:cars')).toBe('grid')
+
+    // A fresh visit opens in the grid.
+    renderCars()
+    await waitFor(() => expect(screen.getAllByRole('article').length).toBeGreaterThan(0))
+  })
+
+  it('keeps search and the status filter working in the grid', async () => {
+    const calls = mockApi({ 'GET /api/cars': list })
+    renderCars()
+    await screen.findByText('Toyota Allex')
+    await userEvent.click(screen.getByRole('button', { name: 'Grid' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Inactive' }))
+    await waitFor(() => expect(calls.at(-1)!.search.get('status')).toBe('inactive'))
   })
 })

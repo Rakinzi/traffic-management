@@ -1,10 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { LayoutGrid, List } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { LoadingButton } from '@/components/LoadingButton'
 import { TableSkeleton } from '@/components/TableSkeleton'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, type Paginated } from '@/lib/api'
 import { usePhone } from '@/lib/useMediaQuery'
@@ -35,14 +37,37 @@ interface Props<T> {
   actions?: (row: T) => ReactNode
   searchPlaceholder?: string
   toolbar?: ReactNode
+  /** When given, a Grid/List switch appears and Grid shows one of these per row. The choice is remembered per list. */
+  renderCard?: (row: T) => ReactNode
 }
 
-export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, searchPlaceholder, toolbar }: Props<T>) {
+type View = 'list' | 'grid'
+const viewKey = (queryKey: string) => `fleet-logbook:view:${queryKey}`
+// Storage can be blocked (private windows), so a failure just means the choice is not remembered.
+const savedView = (queryKey: string): View => {
+  try {
+    return localStorage.getItem(viewKey(queryKey)) === 'grid' ? 'grid' : 'list'
+  } catch {
+    return 'list'
+  }
+}
+
+export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, searchPlaceholder, toolbar, renderCard }: Props<T>) {
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState<StatusFilter>('all')
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const phone = usePhone()
+  const [view, setView] = useState<View>(() => (renderCard ? savedView(queryKey) : 'list'))
+  const chooseView = (v: View) => {
+    setView(v)
+    try {
+      localStorage.setItem(viewKey(queryKey), v)
+    } catch {
+      /* not remembered */
+    }
+  }
+  const grid = !!renderCard && view === 'grid'
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -61,7 +86,6 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
     },
     placeholderData: keepPreviousData,
   })
-
 
   return (
     <div className="space-y-4">
@@ -89,10 +113,36 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
             </Button>
           ))}
         </div>
+        {renderCard && (
+          <div className="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="View">
+            {(
+              [
+                { value: 'grid', label: 'Grid', icon: LayoutGrid },
+                { value: 'list', label: 'List', icon: List },
+              ] as const
+            ).map(({ value, label, icon: Icon }) => (
+              <Button
+                key={value}
+                size="sm"
+                variant={view === value ? 'default' : 'ghost'}
+                aria-pressed={view === value}
+                onClick={() => chooseView(value)}
+              >
+                <Icon aria-hidden="true" /> {label}
+              </Button>
+            ))}
+          </div>
+        )}
         <div className="w-full md:ml-auto md:w-auto [&>*]:max-md:w-full">{toolbar}</div>
       </div>
 
-      {query.isPending ? (
+      {query.isPending && grid ? (
+        <div role="status" aria-label="Loading" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-72" />
+          ))}
+        </div>
+      ) : query.isPending ? (
         <TableSkeleton rows={6} cols={columns.length + (actions ? 1 : 0)} />
       ) : query.isError ? (
         <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/30 p-4 text-sm text-destructive">
@@ -101,6 +151,16 @@ export function EntityTable<T>({ queryKey, endpoint, columns, rowKey, actions, s
             Try again
           </LoadingButton>
         </div>
+      ) : grid ? (
+        query.data.items.length === 0 ? (
+          <p className="rounded-lg border bg-card py-10 text-center text-muted-foreground">Nothing matches these filters.</p>
+        ) : (
+          <ul className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-3 transition-opacity', query.isFetching && 'opacity-60')}>
+            {query.data.items.map((row) => (
+              <li key={rowKey(row)}>{renderCard!(row)}</li>
+            ))}
+          </ul>
+        )
       ) : phone ? (
         <ul className={cn('space-y-3 transition-opacity', query.isFetching && 'opacity-60')}>
           {query.data.items.length === 0 ? (
