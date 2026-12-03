@@ -73,3 +73,13 @@ describe('TripMap', () => {
     expect(screen.getByRole('link', { name: 'Open in OpenStreetMap' })).toBeInTheDocument()
   })
 })
+
+describe('TripMap filling its panel', () => {
+  it('puts a legend over the map: start, destination and the road distance', async () => {
+    mockApi({ 'GET /api/route': () => ({ status: 200, body: { distanceKm: 0.7, durationMin: 2, path: [[-17.78, 31.01], [-17.83, 31.05]] } }) })
+    show(<TripMap layout="fill" destination="Eastgate Mall, Harare" location={{ lat: -17.83, lon: 31.05 }} origin={{ lat: -17.78, lon: 31.01 }} />)
+    expect(await screen.findByText('Expected road, 0.7 km')).toBeInTheDocument()
+    expect(screen.getByText('Start')).toBeInTheDocument()
+    expect(screen.getByText('Eastgate Mall')).toBeInTheDocument()
+  })
+})

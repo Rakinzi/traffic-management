@@ -18,10 +18,13 @@ export default function MapView({
   destination,
   origin,
   path,
+  className,
 }: {
   destination: LatLon & { label: string }
   origin?: LatLon
   path?: [number, number][]
+  /** Replaces the default size and border, e.g. to fill a panel. */
+  className?: string
 }) {
   const el = useRef<HTMLDivElement>(null)
 
@@ -63,7 +66,7 @@ export default function MapView({
       ref={el}
       role="img"
       aria-label={`Map showing ${destination.label}`}
-      className="h-56 w-full overflow-hidden rounded-lg border sm:h-72"
+      className={className ?? 'h-56 w-full overflow-hidden rounded-lg border sm:h-72'}
     />
   )
 }
