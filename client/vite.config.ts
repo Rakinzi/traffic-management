@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Fleet Logbook',
-        short_name: 'Logbook',
+        name: 'Dicomm Traffic',
+        short_name: 'Dicomm Traffic',
         description: 'Record journeys and manage the Dicomm McCann fleet.',
         lang: 'en',
         start_url: '/',

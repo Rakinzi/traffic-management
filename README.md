@@ -1,4 +1,4 @@
-# Fleet Logbook
+# Dicomm Traffic
 
 MERN + shadcn/ui replacement for the PHP Driver Logbook. First feature: administrators can **deactivate and
 reactivate cars and drivers** while their historical trips and reports are preserved.

@@ -3,7 +3,7 @@ import { requireAuth } from '../middleware/auth.js';
 
 // Photon is an OpenStreetMap geocoder that, unlike public Nominatim, allows search-as-you-type.
 const ENDPOINT = 'https://photon.komoot.io/api/';
-const USER_AGENT = 'FleetLogbook/1.0 (Dicomm McCann internal portal)';
+const USER_AGENT = 'DicommTraffic/1.0 (Dicomm McCann internal portal)';
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const MIN_QUERY = 3;
 // Zimbabwe-first: the fleet works in Zimbabwe, so "Eastgate" should mean Harare, not Derby.

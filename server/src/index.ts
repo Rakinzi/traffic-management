@@ -23,5 +23,5 @@ if (moved) console.log(`Moved ${moved} car photo(s) to the new layout`);
 // In production the API also serves the built client (client/dist).
 const staticDir = config.isProd ? path.resolve(import.meta.dirname, '../../client/dist') : undefined;
 createApp({ staticDir, imageStore }).listen(config.port, () => {
-  console.log(`Fleet Logbook API on :${config.port}`);
+  console.log(`Dicomm Traffic API on :${config.port}`);
 });

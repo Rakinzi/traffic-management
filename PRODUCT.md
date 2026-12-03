@@ -4,7 +4,7 @@ register: product
 
 ## What it is
 
-Fleet Logbook is Dicomm McCann's internal portal for recording vehicle journeys and managing the company fleet. It
+Dicomm Traffic is Dicomm McCann's internal portal for recording vehicle journeys and managing the company fleet. It
 replaces and improves an older PHP "Driver Logbook" (it keeps the same jobs, not the same screens).
 
 ## Users

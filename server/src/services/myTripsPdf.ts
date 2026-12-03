@@ -45,7 +45,7 @@ export function renderMyTripsPdf(input: MyTripsPdfInput): Promise<Buffer> {
     size: 'A4',
     margins: { top: MARGIN.top, bottom: MARGIN.bottom, left: MARGIN.x, right: MARGIN.x },
     bufferPages: true,
-    info: { Title: `Trips ${from} to ${to}`, Author: 'Dicomm McCann Fleet Logbook', Subject: `Trips by ${driver}` },
+    info: { Title: `Trips ${from} to ${to}`, Author: 'Dicomm Traffic', Subject: `Trips by ${driver}` },
   });
   doc.registerFont('sans', asset('fonts/fira-sans-latin-400-normal.woff'));
   doc.registerFont('semi', asset('fonts/fira-sans-latin-600-normal.woff'));
@@ -140,7 +140,7 @@ export function renderMyTripsPdf(input: MyTripsPdfInput): Promise<Buffer> {
     doc.page.margins.bottom = 0;
     const fy = PAGE.h - 40;
     doc.moveTo(left, fy - 8).lineTo(right, fy - 8).lineWidth(0.5).strokeColor(HAIRLINE).stroke();
-    text(`Dicomm McCann Fleet Logbook. Prepared for ${driver}.`, left, fy, { size: 8, color: MUTED });
+    text(`Dicomm Traffic. Prepared for ${driver}.`, left, fy, { size: 8, color: MUTED });
     text(`Page ${i + 1} of ${range.count}`, left, fy, { width: CONTENT_W, align: 'right', size: 8, color: MUTED });
   }
 

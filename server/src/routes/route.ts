@@ -4,7 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 
 // OSRM's public demo server: free OpenStreetMap road routing, fine for an internal app's light use.
 const ENDPOINT = 'https://router.project-osrm.org/route/v1/driving';
-const USER_AGENT = 'FleetLogbook/1.0 (Dicomm McCann internal portal)';
+const USER_AGENT = 'DicommTraffic/1.0 (Dicomm McCann internal portal)';
 const CACHE_MAX = 500;
 const CACHE_TTL_MS = 60 * 60_000;
 

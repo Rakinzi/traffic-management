@@ -33,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout title="Fleet Logbook" subtitle="Sign in to record trips and check mileage.">
+    <AuthLayout title="Dicomm Traffic" subtitle="Sign in to record trips and check mileage.">
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
         <div style={{ '--i': 3 } as React.CSSProperties} className="enter space-y-1.5">
           <Label htmlFor="username">Username or email</Label>
