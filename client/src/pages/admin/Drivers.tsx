@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { History, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AuthContext } from '@/auth/AuthProvider'
 import { DeleteDriverDialog, DriverFormDialog, EditDriverDialog, ResetPasswordDialog, type Driver } from '@/components/admin/DriverDialogs'
 import { EntityTable, type Column } from '@/components/admin/EntityTable'
@@ -26,6 +27,13 @@ export default function Drivers() {
   const [editTarget, setEditTarget] = useState<Driver | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Driver | null>(null)
   const [adding, setAdding] = useState(false)
+  // The dashboard's Add driver button arrives here with ?add=1: open the form once and tidy the address.
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (!params.get('add')) return
+    setAdding(true)
+    setParams({}, { replace: true })
+  }, [params, setParams])
   const me = useContext(AuthContext)?.user
 
   return (

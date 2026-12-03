@@ -2,7 +2,7 @@ const numbers = new Intl.NumberFormat('en-GB')
 
 export const km = (n: number) => `${numbers.format(n)} km`
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 // Built by hand, not with toLocaleDateString: some ICU versions spell September "Sept", which would make
 // the same date read differently from one browser to the next. Read in UTC because trip dates are UTC days.

@@ -101,3 +101,18 @@ describe('Admin Cars', () => {
     await waitFor(() => expect(calls.some((c) => c.search.get('q') === 'hiace')).toBe(true))
   })
 })
+
+describe('Cars opened from the dashboard', () => {
+  it('opens the add form straight away when the address says ?add=1', async () => {
+    mockApi({ 'GET /api/cars': () => ({ status: 200, body: { items: [], total: 0, page: 1, pageSize: 20 } }) })
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/admin/cars?add=1']}>
+          <Cars />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})

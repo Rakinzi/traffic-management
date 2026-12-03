@@ -1,3 +1,4 @@
+import { ChartColumn } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -44,7 +45,28 @@ export function BarChart({
 }) {
   const [active, setActive] = useState<number | null>(null)
   const peak = Math.max(0, ...bars.map((b) => b.value))
-  if (peak === 0) return <p className="py-6 text-sm text-muted-foreground">{empty}</p>
+  if (peak === 0) {
+    // A ghost of the chart with the message floating on it, so the empty panel keeps its shape and says what will fill it.
+    const [headline, ...rest] = empty.split('. ')
+    return (
+      <div className={cn('relative h-52', className)}>
+        <div className="absolute inset-0 flex flex-col justify-between py-3" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="border-t border-dashed border-border" />
+          ))}
+        </div>
+        <p className="absolute left-1/2 top-1/2 flex w-max max-w-[90%] -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground" aria-hidden="true">
+            <ChartColumn className="size-4" />
+          </span>
+          <span>
+            <span className="block font-medium">{rest.length ? headline : empty}</span>
+            {rest.length > 0 && <span className="block text-muted-foreground">{rest.join('. ')}</span>}
+          </span>
+        </p>
+      </div>
+    )
+  }
 
   const top = niceMax(peak)
   const emphasised = emphasis === 'peak' ? bars.findIndex((b) => b.value === peak) : bars.length - 1

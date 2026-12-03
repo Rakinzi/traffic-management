@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { History, Pencil, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import { CarFormDialog, type Car } from '@/components/admin/CarFormDialog'
 import { CarPhoto } from '@/components/CarPhoto'
@@ -41,6 +42,13 @@ export default function Cars() {
   const [statusTarget, setStatusTarget] = useState<Car | null>(null)
   const [historyTarget, setHistoryTarget] = useState<Car | null>(null)
   const [formTarget, setFormTarget] = useState<Car | 'new' | null>(null)
+  // The dashboard's Add car button arrives here with ?add=1: open the form once and tidy the address.
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (!params.get('add')) return
+    setFormTarget('new')
+    setParams({}, { replace: true })
+  }, [params, setParams])
 
   return (
     <div className="space-y-6">

@@ -14,20 +14,38 @@ interface NavItem {
   end?: boolean
 }
 
-const NAV: Record<'admin' | 'driver', NavItem[]> = {
+// The desktop sidebar groups links under small headings; phones and the tablet rail show them as one flat row or column.
+const NAV: Record<'admin' | 'driver', { heading?: string; items: NavItem[] }[]> = {
   admin: [
-    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/admin/cars', label: 'Cars', icon: Car },
-    { to: '/admin/trips', label: 'Trips', icon: Route },
-    { to: '/admin/drivers', label: 'Drivers', icon: Users },
-    { to: '/admin/reports', label: 'Reports', icon: ChartColumn },
+    { items: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true }] },
+    {
+      heading: 'Fleet',
+      items: [
+        { to: '/admin/cars', label: 'Cars', icon: Car },
+        { to: '/admin/trips', label: 'Trips', icon: Route },
+        { to: '/admin/drivers', label: 'Drivers', icon: Users },
+      ],
+    },
+    { heading: 'Insights', items: [{ to: '/admin/reports', label: 'Reports', icon: ChartColumn }] },
   ],
   driver: [
-    { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
-    { to: '/vehicles', label: 'Vehicles', icon: Car },
-    { to: '/trips', label: 'My trips', icon: Route, end: true },
+    {
+      items: [
+        { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
+        { to: '/vehicles', label: 'Vehicles', icon: Car },
+        { to: '/trips', label: 'My trips', icon: Route, end: true },
+      ],
+    },
   ],
 }
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('')
 
 const logoClass = 'w-auto dark:rounded-md dark:bg-white dark:px-2 dark:py-1'
 
@@ -37,7 +55,8 @@ export function AppShell() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   if (!user) return null
-  const items = NAV[user.role]
+  const groups = NAV[user.role]
+  const items = groups.flatMap((g) => g.items)
 
   const signOut = async () => {
     await logout()
@@ -56,32 +75,47 @@ export function AppShell() {
         <div className="flex h-16 items-center justify-center px-3 lg:justify-start lg:px-5">
           <img src={logo} alt="Dicomm McCann" className={cn(logoClass, 'h-5 lg:h-7')} />
         </div>
-        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-2 py-2 lg:px-3">
-          {items.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm',
-                  isActive && 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
-                )
-              }
-            >
-              <Icon className="size-5 shrink-0" aria-hidden="true" />
-              {label}
-            </NavLink>
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-2 lg:px-3">
+          {groups.map((g, gi) => (
+            <div key={g.heading ?? gi} className="flex flex-col gap-1">
+              {g.heading && (
+                <p className="hidden px-3 pb-1 pt-4 text-xs font-medium uppercase tracking-wider text-muted-foreground/80 lg:block">{g.heading}</p>
+              )}
+              {g.items.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm',
+                      isActive && 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
+                    )
+                  }
+                >
+                  <Icon className="size-5 shrink-0" aria-hidden="true" />
+                  {label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="flex flex-col items-center gap-1 border-t p-2 lg:items-stretch lg:p-3">
-          <div className="hidden px-3 pb-2 lg:block">
-            <p className="truncate text-sm font-medium">{user.name}</p>
-            <p className="text-xs text-muted-foreground">{user.role === 'admin' ? 'Administrator' : 'Driver'}</p>
+        <div className="flex flex-col items-center gap-2 border-t p-2 lg:items-stretch lg:p-4">
+          <div className="hidden items-center gap-3 pb-1 lg:flex">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-sm font-semibold text-background" aria-hidden="true">
+              {initials(user.name)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{user.name}</p>
+              <p className="text-xs text-muted-foreground">{user.role === 'admin' ? 'Administrator' : 'Driver'}</p>
+            </div>
           </div>
-          <div className="flex flex-col items-center gap-1 lg:flex-row lg:justify-between">
-            {themeToggle}
-            <LoadingButton variant="ghost" className="size-11 lg:h-11 lg:w-auto lg:px-3" aria-label="Sign out" onClick={signOut}>
+          <div className="flex flex-col items-center gap-1 lg:flex-row lg:gap-2">
+            <Button variant="outline" className="size-11 lg:h-10 lg:flex-1 lg:px-3" aria-label="Toggle theme" onClick={toggle}>
+              {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+              <span className="hidden lg:inline">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+            </Button>
+            <LoadingButton variant="outline" className="size-11 lg:h-10 lg:flex-1 lg:px-3" aria-label="Sign out" onClick={signOut}>
               <LogOut aria-hidden="true" />
               <span className="hidden lg:inline">Sign out</span>
             </LoadingButton>
