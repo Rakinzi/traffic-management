@@ -70,10 +70,13 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
         <CarGallery car={car} />
 
-        <div className="space-y-6 rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-6">
+        <div className="space-y-6 rounded-xl border bg-card p-5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 sm:p-6 lg:sticky lg:top-6">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <PlateChip plate={car.plate} className="px-2.5 py-1 text-sm" />
+              <PlateChip
+                plate={car.plate}
+                className="px-2.5 py-1 text-sm max-md:block max-md:w-full max-md:py-4 max-md:text-center max-md:text-4xl"
+              />
               {admin && <StatusBadge active={car.isActive} />}
             </div>
             <h1 className="text-2xl font-semibold">{car.name}</h1>
@@ -84,16 +87,20 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
             <p className="font-mono text-3xl font-medium tabular-nums">{car.currentMileage.toLocaleString()} km</p>
           </div>
 
-          <dl role="group" aria-label="Usage" className="grid grid-cols-3 divide-x border-y py-4">
-            <div className="space-y-1 pr-3">
+          <dl
+            role="group"
+            aria-label="Usage"
+            className="grid grid-cols-3 divide-x border-y py-4 max-md:grid-cols-2 max-md:gap-y-5 max-md:border-b-0 max-md:border-t-2 max-md:border-foreground max-md:py-0"
+          >
+            <div className="space-y-1 pr-3 max-md:py-4">
               <dt className="text-xs text-muted-foreground">Trips</dt>
               <dd className="font-mono text-base font-medium">{stats.trips.toLocaleString()}</dd>
             </div>
-            <div className="space-y-1 px-3">
+            <div className="space-y-1 px-3 max-md:py-4 max-md:pl-5">
               <dt className="text-xs text-muted-foreground">Distance</dt>
               <dd className="font-mono text-base font-medium">{stats.totalKm.toLocaleString()} km</dd>
             </div>
-            <div className="space-y-1 pl-3">
+            <div className="space-y-1 pl-3 max-md:col-span-2 max-md:border-t max-md:pl-0 max-md:pt-4">
               <dt className="text-xs text-muted-foreground">Last driven</dt>
               <dd className="font-mono text-base font-medium">{stats.lastTripAt ? formatDay(stats.lastTripAt) : 'Not driven yet'}</dd>
             </div>

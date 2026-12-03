@@ -64,7 +64,7 @@ export default function MyTrips() {
         )}
       </PageHeader>
 
-      <div className="grid grid-cols-2 items-end gap-3 rounded-lg border bg-card p-4 md:flex md:flex-wrap md:gap-4">
+      <div className="grid grid-cols-2 items-end gap-3 rounded-lg border bg-card p-4 max-md:rounded-none max-md:border-0 max-md:border-b max-md:bg-transparent max-md:px-0 max-md:pb-6 md:flex md:flex-wrap md:gap-4">
         <div className="space-y-1.5">
           <Label htmlFor="report-from">From</Label>
           <Input id="report-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />

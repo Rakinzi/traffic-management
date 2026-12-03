@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapPin } from 'lucide-react'
+import { ArrowLeft, MapPin } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
 import { ClientPicker, type ClientOption } from '@/components/ClientPicker'
 import { DestinationInput, type Place } from '@/components/DestinationInput'
@@ -11,6 +11,7 @@ import { MapPicker, MapUnavailable, SafeMap } from '@/components/SafeMap'
 import { LoadingButton } from '@/components/LoadingButton'
 import { NavButton } from '@/components/NavButton'
 import { PageHeader } from '@/components/PageHeader'
+import { PlateChip } from '@/components/PlateChip'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError, type Paginated } from '@/lib/api'
+import { usePhone } from '@/lib/useMediaQuery'
 
 function today() {
   const d = new Date()
@@ -25,6 +27,19 @@ function today() {
 }
 
 const num = (s: string) => (s.trim() === '' ? undefined : Number(s))
+
+/** A titled group of fields: a heading over a rule, as in the design. */
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-2 md:border-b md:border-border">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
+      </div>
+      {children}
+    </section>
+  )
+}
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
@@ -36,6 +51,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 }
 
 export default function NewTrip() {
+  const phone = usePhone()
   const [params] = useSearchParams()
   const carId = params.get('car')
   const navigate = useNavigate()
@@ -54,7 +70,9 @@ export default function NewTrip() {
     setF((s) => ({ ...s, destination: fallback }))
     // Name the spot. If the lookup is down the coordinates label stays, so the pin is never lost.
     try {
-      const { label } = await api<{ label: string | null }>(`/api/places/reverse?${new URLSearchParams({ lat: String(p.lat), lon: String(p.lon) })}`)
+      const { label } = await api<{ label: string | null }>(
+        `/api/places/reverse?${new URLSearchParams({ lat: String(p.lat), lon: String(p.lon) })}`,
+      )
       if (!label) return
       setPlace((cur) => (cur && cur.lat === p.lat && cur.lon === p.lon ? { ...cur, label } : cur))
       setF((s) => (s.destination === fallback ? { ...s, destination: label } : s))
@@ -165,119 +183,153 @@ export default function NewTrip() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-3xl space-y-6">
+      {phone && (
+        <Link to="/vehicles" className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden /> Change car
+        </Link>
+      )}
       <div className="flex items-center gap-4">
-        <CarPhoto car={car} showPlate className="h-20 w-28 shrink-0 overflow-hidden rounded-lg object-cover" />
+        <CarPhoto car={car} showPlate className="h-20 w-28 shrink-0 overflow-hidden rounded-lg object-cover max-md:hidden" />
         <PageHeader title="Record a journey">
-          You are using <span className="font-medium text-foreground">{car.name}</span> <span className="font-mono">{car.plate}</span>
+          <span className="md:hidden">Odometer {car.currentMileage.toLocaleString()} km</span>
+          <span className="max-md:hidden">
+            You are using <span className="font-medium text-foreground">{car.name}</span> <span className="font-mono">{car.plate}</span>
+          </span>
         </PageHeader>
       </div>
+      {phone && (
+        <div className="flex items-center gap-4">
+          <PlateChip plate={car.plate} spaced className="px-3 py-1.5 text-lg" />
+          <p className="min-w-0 truncate text-lg font-semibold">{car.name}</p>
+        </div>
+      )}
 
-      <ClientPicker value={client} onChange={setClient} />
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="date" label="Date">
-          <Input id="date" type="date" value={f.date} onChange={set('date')} />
-        </Field>
-        <Field id="job" label="Job number">
-          <Input id="job" inputMode="numeric" value={f.jobNumber} onChange={set('jobNumber')} className="font-mono" />
-        </Field>
-      </div>
-      <Field id="desc" label="Description">
-        <Textarea id="desc" value={f.description} onChange={set('description')} />
-      </Field>
-      <Field id="dest" label="Destination">
-        <div className="space-y-3">
-          <DestinationInput
-            id="dest"
-            value={f.destination}
-            onChange={(destination) => setF((s) => ({ ...s, destination }))}
-            onPlace={(p) => {
-              if (p === null && pinned.current) return
-              pinned.current = false
-              setPlace(p)
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" aria-expanded={picking} onClick={() => setPicking((v) => !v)}>
-              <MapPin /> {picking ? 'Done choosing' : place ? 'Move pin on map' : 'Choose on map'}
-            </Button>
-            {place && pinned.current && !picking && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  pinned.current = false
-                  setPlace(null)
-                }}
-              >
-                Remove pin
+      <Section title="Where to">
+        <Field id="dest" label="Destination">
+          <div className="space-y-3">
+            <DestinationInput
+              id="dest"
+              value={f.destination}
+              onChange={(destination) => setF((s) => ({ ...s, destination }))}
+              onPlace={(p) => {
+                if (p === null && pinned.current) return
+                pinned.current = false
+                setPlace(p)
+              }}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" aria-expanded={picking} onClick={() => setPicking((v) => !v)}>
+                <MapPin /> {picking ? 'Done choosing' : place ? 'Move pin on map' : 'Choose on map'}
               </Button>
+              {place && pinned.current && !picking && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    pinned.current = false
+                    setPlace(null)
+                  }}
+                >
+                  Remove pin
+                </Button>
+              )}
+            </div>
+            {picking && (
+              <div className="space-y-2">
+                <SafeMap height="h-64 sm:h-80" fallback={<MapUnavailable label="You can still type the destination above." />}>
+                  <MapPicker value={place} onPick={pickOnMap} />
+                </SafeMap>
+                <p className="text-sm text-muted-foreground">
+                  Tap the map to drop a pin, then drag it to adjust. The address is filled in for you.
+                </p>
+              </div>
+            )}
+            {place && !picking && (
+              <DestinationMap
+                place={place}
+                onOrigin={setOrigin}
+                onUseDistance={(km) => setF((s) => ({ ...s, end: String(startValue + Math.round(km)) }))}
+              />
             )}
           </div>
-          {picking && (
-            <div className="space-y-2">
-              <SafeMap height="h-64 sm:h-80" fallback={<MapUnavailable label="You can still type the destination above." />}>
-                <MapPicker value={place} onPick={pickOnMap} />
-              </SafeMap>
-              <p className="text-sm text-muted-foreground">Tap the map to drop a pin, then drag it to adjust. The address is filled in for you.</p>
-            </div>
-          )}
-          {place && !picking && (
-            <DestinationMap
-              place={place}
-              onOrigin={setOrigin}
-              onUseDistance={(km) => setF((s) => ({ ...s, end: String(startValue + Math.round(km)) }))}
+        </Field>
+
+        <ClientPicker value={client} onChange={setClient} />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="date" label="Date">
+            <Input id="date" type="date" value={f.date} onChange={set('date')} />
+          </Field>
+          <Field id="job" label="Job number">
+            <Input id="job" inputMode="numeric" value={f.jobNumber} onChange={set('jobNumber')} className="font-mono" />
+          </Field>
+        </div>
+        <Field id="desc" label="Description">
+          <Textarea id="desc" value={f.description} onChange={set('description')} />
+        </Field>
+      </Section>
+
+      <Section title="Mileage">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="sm" label="Start mileage">
+            <Input
+              id="sm"
+              type="number"
+              value={f.start === '' ? car.currentMileage : f.start}
+              onChange={set('start')}
+              className="font-mono"
             />
-          )}
-        </div>
-      </Field>
-
-      <fieldset className="space-y-2">
-        <legend className="text-lg font-semibold">Fuelling</legend>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field id="fm" label="Fuel odometer">
-            <Input id="fm" inputMode="numeric" value={f.fuelMileage} onChange={set('fuelMileage')} className="font-mono" />
           </Field>
-          <Field id="fa" label="Fuel amount">
-            <Input id="fa" inputMode="decimal" value={f.fuelAmount} onChange={set('fuelAmount')} className="font-mono" />
-          </Field>
-          <Field id="fl" label="Litres">
-            <Input id="fl" inputMode="decimal" value={f.fuelLitres} onChange={set('fuelLitres')} className="font-mono" />
+          <Field id="em" label="End mileage">
+            <Input id="em" type="number" value={f.end} onChange={set('end')} className="font-mono" />
           </Field>
         </div>
-      </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-lg font-semibold">Journey times</legend>
-        <Field id="l1s" label="First leg start">
-          <Input id="l1s" type="time" value={f.l1s} onChange={set('l1s')} />
-        </Field>
-        <Field id="l1e" label="First leg end">
-          <Input id="l1e" type="time" value={f.l1e} onChange={set('l1e')} />
-        </Field>
-        <Field id="l2s" label="Second leg start">
-          <Input id="l2s" type="time" value={f.l2s} onChange={set('l2s')} />
-        </Field>
-        <Field id="l2e" label="Second leg end">
-          <Input id="l2e" type="time" value={f.l2e} onChange={set('l2e')} />
-        </Field>
-      </fieldset>
+        <p className="flex items-center justify-between rounded-lg bg-muted px-4 py-3 text-muted-foreground">
+          Distance
+          <span className="font-mono text-foreground">
+            {f.end.trim() === '' || Number.isNaN(Number(f.end)) ? (
+              <span className="font-sans text-muted-foreground">Enter the end mileage</span>
+            ) : (
+              `${(Number(f.end) - startValue).toLocaleString()} km`
+            )}
+          </span>
+        </p>
+      </Section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="sm" label="Start mileage">
-          <Input
-            id="sm"
-            type="number"
-            value={f.start === '' ? car.currentMileage : f.start}
-            onChange={set('start')}
-            className="font-mono"
-          />
-        </Field>
-        <Field id="em" label="End mileage">
-          <Input id="em" type="number" value={f.end} onChange={set('end')} className="font-mono" />
-        </Field>
-      </div>
+      <Section title="Journey times">
+        <div className="grid grid-cols-2 gap-4">
+          <Field id="l1s" label="First leg start">
+            <Input id="l1s" type="time" value={f.l1s} onChange={set('l1s')} />
+          </Field>
+          <Field id="l1e" label="First leg end">
+            <Input id="l1e" type="time" value={f.l1e} onChange={set('l1e')} />
+          </Field>
+          <Field id="l2s" label="Second leg start">
+            <Input id="l2s" type="time" value={f.l2s} onChange={set('l2s')} />
+          </Field>
+          <Field id="l2e" label="Second leg end">
+            <Input id="l2e" type="time" value={f.l2e} onChange={set('l2e')} />
+          </Field>
+        </div>
+      </Section>
+
+      <Section title="Fuelling" hint="If you refuelled">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field id="fm" label="Fuel odometer">
+              <Input id="fm" inputMode="numeric" value={f.fuelMileage} onChange={set('fuelMileage')} className="font-mono" />
+            </Field>
+            <Field id="fa" label="Fuel amount">
+              <Input id="fa" inputMode="decimal" value={f.fuelAmount} onChange={set('fuelAmount')} className="font-mono" />
+            </Field>
+            <Field id="fl" label="Litres">
+              <Input id="fl" inputMode="decimal" value={f.fuelLitres} onChange={set('fuelLitres')} className="font-mono" />
+            </Field>
+          </div>
+        </div>
+      </Section>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -285,7 +337,12 @@ export default function NewTrip() {
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <LoadingButton type="submit" loading={submitting} size="lg">
+        <LoadingButton
+          type="submit"
+          loading={submitting}
+          size="lg"
+          className="max-md:sticky max-md:bottom-24 max-md:z-10 max-md:h-14 max-md:w-full max-md:rounded-full max-md:shadow-lg"
+        >
           Record trip
         </LoadingButton>
         {conflict && (
