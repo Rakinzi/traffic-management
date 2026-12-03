@@ -143,19 +143,19 @@ describe('Reports paging', () => {
     id: `id${i}`, name: `Car ${String(i).padStart(2, '0')}`, plate: `P${i}`, isActive: true, trips: 1, distance: 10,
   }))
 
-  it('shows 20 rows a page, keeps the total for every row, and goes back to page 1 on a new run', async () => {
+  it('shows 10 rows a page, keeps the total for every row, and goes back to page 1 on a new run', async () => {
     mockApi({ 'GET /api/reports/mileage': () => ({ status: 200, body: many }) })
     render(<MemoryRouter><Reports /></MemoryRouter>)
     setDates('2025-05-01', '2025-05-31')
     await userEvent.click(screen.getByRole('button', { name: /run report/i }))
     await screen.findByText('Car 00')
-    expect(screen.getByText('Car 19')).toBeInTheDocument()
-    expect(screen.queryByText('Car 20')).not.toBeInTheDocument()
+    expect(screen.getByText('Car 09')).toBeInTheDocument()
+    expect(screen.queryByText('Car 10')).not.toBeInTheDocument()
     const totalRow = screen.getByText('Total').closest('tr')!
     expect(totalRow).toHaveTextContent('450 km')
     expect(totalRow).toHaveTextContent('45')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Page 3' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Page 5' }))
     expect(await screen.findByText('Car 44')).toBeInTheDocument()
     expect(screen.queryByText('Car 00')).not.toBeInTheDocument()
 

@@ -29,7 +29,7 @@ const FILTERS: { value: StatusFilter; label: string }[] = [
 ]
 // The chosen chip or view reads as a raised white pill on the grey track; red stays for the page's main action.
 const SELECTED = 'bg-background text-foreground shadow-sm hover:bg-background'
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 interface Props<T> {
   /** React Query key prefix; invalidate it to refetch the table. */

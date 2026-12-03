@@ -13,7 +13,7 @@ import { api, type Paginated } from '@/lib/api'
 import { relativeDay } from '@/lib/format'
 import { usePhone } from '@/lib/useMediaQuery'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 10
 
 export default function Vehicles() {
   const phone = usePhone()

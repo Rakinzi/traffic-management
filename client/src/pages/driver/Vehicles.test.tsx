@@ -91,12 +91,12 @@ describe('Vehicles paging and search', () => {
     const calls = mockApi({
       'GET /api/cars/available': (req) => ({
         status: 200,
-        body: { items: cars(12), total: 30, page: Number(req.search.get('page')), pageSize: 12 },
+        body: { items: cars(10), total: 30, page: Number(req.search.get('page')), pageSize: 10 },
       }),
     })
     wrap(<Vehicles />, '/vehicles')
     await screen.findByText('Car 0')
-    expect(calls[0].search.get('pageSize')).toBe('12')
+    expect(calls[0].search.get('pageSize')).toBe('10')
     await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     await screen.findByText('Car 0')
     expect(calls.at(-1)!.search.get('page')).toBe('2')

@@ -22,7 +22,7 @@ interface Row {
 }
 
 const MAX_DAYS = 366
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function Reports() {

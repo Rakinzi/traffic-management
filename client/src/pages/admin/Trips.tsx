@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { api, type Paginated } from '@/lib/api'
 
 type TripsPage = Paginated<Trip> & { totalMileage: number }
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 export default function Trips() {
   const [page, setPage] = useState(1)
