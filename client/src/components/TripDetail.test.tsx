@@ -32,6 +32,13 @@ describe('TripDetail', () => {
     expect(photo.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('lets the viewer page through a car with several photos', async () => {
+    const many = { ...trip, car: { ...trip.car!, photos: [{ _id: 'a' }, { _id: 'b' }] } }
+    render(<TripDetail trip={many} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+    expect(screen.getByAltText('Mercedes Benz, photo 2 of 2')).toHaveAttribute('src', '/api/cars/c9/photos/b')
+  })
+
   it('shows the plate in place of a photo when the car has none', () => {
     render(<TripDetail trip={{ ...trip, car: { ...trip.car!, imageVersion: undefined } }} onClose={() => {}} />)
     expect(screen.queryByAltText('Photo of Mercedes Benz')).not.toBeInTheDocument()
@@ -48,7 +55,8 @@ describe('TripDetail', () => {
     const d = screen.getByRole('dialog')
     expect(d).toHaveTextContent('Eastgate Mall, Harare')
     expect(d).toHaveTextContent('4 Mar 2026')
-    expect(d).toHaveTextContent('Mercedes Benz AEF8596')
+    expect(d).toHaveTextContent('Mercedes Benz')
+    expect(d).toHaveTextContent('AEF8596')
     expect(d).toHaveTextContent('Delta')
     expect(d).toHaveTextContent('4521')
     expect(d).toHaveTextContent('Site visit')
@@ -68,5 +76,16 @@ describe('TripDetail', () => {
     expect(d).not.toHaveTextContent('Job number')
     await userEvent.click(screen.getByRole('button', { name: /close/i }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('closes only from the X button, not from Escape or a click outside', async () => {
+    const onClose = vi.fn()
+    render(<TripDetail trip={trip} onClose={onClose} />)
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(document.body)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

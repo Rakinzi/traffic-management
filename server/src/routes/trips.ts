@@ -108,7 +108,7 @@ export function tripsRouter(): Router {
         .skip((page - 1) * pageSize)
         .limit(pageSize)
         .populate({ path: 'driverId', select: 'name' })
-        .populate({ path: 'carId', select: 'name plate isActive imageVersion' })
+        .populate({ path: 'carId', select: 'name plate isActive imageVersion photos' })
         .populate({ path: 'clientId', select: 'name' })
         .lean(),
       Trip.countDocuments(filter),
@@ -138,7 +138,7 @@ export function tripsRouter(): Router {
         .sort({ date: -1, _id: -1 })
         .skip((page - 1) * pageSize)
         .limit(pageSize)
-        .populate({ path: 'carId', select: 'name plate isActive imageVersion' })
+        .populate({ path: 'carId', select: 'name plate isActive imageVersion photos' })
         .populate({ path: 'clientId', select: 'name' })
         .lean(),
       Trip.countDocuments(mine),

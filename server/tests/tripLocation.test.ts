@@ -51,3 +51,15 @@ describe('trip start point', () => {
     expect(bad.status).toBe(422);
   });
 });
+
+describe('car photos on trips', () => {
+  it('returns the car photo list with each trip so the trip card can page through them', async () => {
+    const app = createApp();
+    const { agent } = await agentWithLogin(app, 'driver');
+    const car = await Car.create({ name: 'Hilux', plate: 'AAA1', photos: [{ v: 1 }, { v: 2 }], imageVersion: 1 });
+    await agent.post('/api/trips').send({ carId: String(car._id), destination: 'X', endMileage: 10 });
+    const trip = (await agent.get('/api/trips/mine')).body.items[0];
+    expect(trip.car.photos).toHaveLength(2);
+    expect(trip.car.photos[0]._id).toBeTruthy();
+  });
+});
