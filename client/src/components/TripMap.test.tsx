@@ -5,9 +5,13 @@ import { TripMap } from './TripMap'
 
 let breakMap = false
 vi.mock('./MapView', () => ({
-  default: (p: { destination: { lat: number; lon: number; label: string } }) => {
+  default: (p: { destination: { lat: number; lon: number; label: string }; origin?: unknown; path?: unknown[] }) => {
     if (breakMap) throw new Error('leaflet failed to load')
-    return <div data-testid="map">{`${p.destination.lat},${p.destination.lon}`}</div>
+    return (
+      <div data-testid="map" data-origin={p.origin ? 'yes' : 'no'} data-path={p.path ? p.path.length : 'none'}>
+        {`${p.destination.lat},${p.destination.lon}`}
+      </div>
+    )
   },
 }))
 
@@ -27,9 +31,24 @@ describe('TripMap', () => {
     const calls = mockApi({})
     show(<TripMap destination="Eastgate Mall" location={{ lat: -17.83, lon: 31.05 }} />)
     expect(await screen.findByTestId('map')).toHaveTextContent('-17.83,31.05')
-    expect(screen.getByText('Destination as recorded')).toBeInTheDocument()
+    expect(screen.getByText(/destination as recorded/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open in OpenStreetMap' })).toHaveAttribute('href', expect.stringContaining('mlat=-17.83'))
     expect(calls).toHaveLength(0)
+  })
+
+  it('draws the road from the recorded start to the destination', async () => {
+    mockApi({ 'GET /api/route': () => ({ status: 200, body: { distanceKm: 12.4, durationMin: 18, path: [[-17.78, 31.01], [-17.8, 31.03], [-17.83, 31.05]] } }) })
+    show(<TripMap destination="Eastgate Mall" location={{ lat: -17.83, lon: 31.05 }} origin={{ lat: -17.78, lon: 31.01 }} />)
+    await vi.waitFor(() => expect(screen.getByTestId('map')).toHaveAttribute('data-path', '3'))
+    expect(screen.getByTestId('map')).toHaveAttribute('data-origin', 'yes')
+    expect(screen.getByText('Expected road from the start point, 12.4 km')).toBeInTheDocument()
+  })
+
+  it('falls back to a straight line when the road route is unavailable', async () => {
+    mockApi({ 'GET /api/route': () => ({ status: 502, body: { error: 'down' } }) })
+    show(<TripMap destination="Eastgate Mall" location={{ lat: -17.83, lon: 31.05 }} origin={{ lat: -17.78, lon: 31.01 }} />)
+    await vi.waitFor(() => expect(screen.getByTestId('map')).toHaveAttribute('data-path', '2'), { timeout: 4000 })
+    expect(screen.getByText(/straight line from the start point/i)).toBeInTheDocument()
   })
 
   it('places an older trip from its destination text and says it is approximate', async () => {

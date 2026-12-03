@@ -16,13 +16,16 @@ const num = z.number().finite().min(0);
 // Mileage readings are whole kilometres and bounded, so one typo can't poison a car's odometer.
 const odometer = z.number().int().min(0).max(MAX_ODOMETER);
 
+const point = z.object({ lat: z.number().finite().min(-90).max(90), lon: z.number().finite().min(-180).max(180) });
+
 const createSchema = z.object({
   carId: z.string().refine((v) => mongoose.isValidObjectId(v), 'Invalid car'),
   clientId: z.string().refine((v) => mongoose.isValidObjectId(v)).optional(),
   jobNumber: z.number().int().min(0).optional(),
   description: z.string().trim().max(1000).optional(),
   destination: z.string().trim().min(1).max(200),
-  location: z.object({ lat: z.number().finite().min(-90).max(90), lon: z.number().finite().min(-180).max(180) }).optional(),
+  location: point.optional(),
+  origin: point.optional(),
   fuel: z.object({ mileage: num.optional(), amount: num.optional(), litres: num.optional() }).optional(),
   legs: z.array(z.object({ start: time, end: time })).max(2).optional(),
   startMileage: odometer.optional(),
@@ -82,6 +85,7 @@ export function tripsRouter(): Router {
         description: d.description,
         destination: d.destination,
         location: d.location,
+        origin: d.origin,
         fuel: d.fuel,
         legs: d.legs ?? [],
         startMileage: start,
@@ -104,7 +108,7 @@ export function tripsRouter(): Router {
         .skip((page - 1) * pageSize)
         .limit(pageSize)
         .populate({ path: 'driverId', select: 'name' })
-        .populate({ path: 'carId', select: 'name plate isActive' })
+        .populate({ path: 'carId', select: 'name plate isActive imageVersion' })
         .populate({ path: 'clientId', select: 'name' })
         .lean(),
       Trip.countDocuments(filter),
@@ -134,7 +138,7 @@ export function tripsRouter(): Router {
         .sort({ date: -1, _id: -1 })
         .skip((page - 1) * pageSize)
         .limit(pageSize)
-        .populate({ path: 'carId', select: 'name plate isActive' })
+        .populate({ path: 'carId', select: 'name plate isActive imageVersion' })
         .populate({ path: 'clientId', select: 'name' })
         .lean(),
       Trip.countDocuments(mine),

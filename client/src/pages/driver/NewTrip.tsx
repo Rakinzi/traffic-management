@@ -81,6 +81,8 @@ export default function NewTrip() {
   })
   const [place, setPlace] = useState<Place | null>(null)
   const [picking, setPicking] = useState(false)
+  // Where the driver was when they asked for the route: saved with the trip so the route can be drawn later.
+  const [origin, setOrigin] = useState<{ lat: number; lon: number } | null>(null)
   // A pin the driver placed on the map is deliberate: editing the address text afterwards must not throw it away.
   const pinned = useRef(false)
   const [error, setError] = useState<string | null>(null)
@@ -140,6 +142,7 @@ export default function NewTrip() {
           description: f.description.trim() || undefined,
           destination: f.destination.trim(),
           location: place ? { lat: place.lat, lon: place.lon } : undefined,
+          origin: place && origin ? origin : undefined,
           fuel: hasFuel ? fuel : undefined,
           legs: legs.length ? legs : undefined,
           startMileage: startValue,
@@ -223,6 +226,7 @@ export default function NewTrip() {
           {place && !picking && (
             <DestinationMap
               place={place}
+              onOrigin={setOrigin}
               onUseDistance={(km) => setF((s) => ({ ...s, end: String(startValue + Math.round(km)) }))}
             />
           )}

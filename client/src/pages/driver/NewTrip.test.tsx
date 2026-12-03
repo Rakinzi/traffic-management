@@ -152,6 +152,26 @@ describe('NewTrip map picker', () => {
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ destination: 'Borrowdale, Harare', location: { lat: -17.7, lon: 31.1 } })
   })
 
+  it('saves where the driver started when they ask for the route', async () => {
+    const calls = mockApi({
+      'GET /api/cars/available': cars,
+      'GET /api/places/reverse': () => ({ status: 200, body: { label: 'Borrowdale' } }),
+      'GET /api/route': () => ({ status: 200, body: { distanceKm: 12, durationMin: 15, path: [[-17.78, 31.01], [-17.7, 31.1]] } }),
+      'POST /api/trips': () => ({ status: 201, body: { _id: 't1' } }),
+    })
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: (ok: PositionCallback) => ok({ coords: { latitude: -17.78, longitude: 31.01 } } as GeolocationPosition) } })
+    renderTrip()
+    await userEvent.click(await screen.findByRole('button', { name: /choose on map/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'DROP PIN' }))
+    await userEvent.click(screen.getByRole('button', { name: /done choosing/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /show route from my location/i }))
+    await screen.findByText(/by road/i)
+    await userEvent.type(screen.getByLabelText(/^end mileage$/i), '1022')
+    await userEvent.click(screen.getByRole('button', { name: /record trip/i }))
+    await screen.findByText('MY TRIPS')
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ origin: { lat: -17.78, lon: 31.01 }, location: { lat: -17.7, lon: 31.1 } })
+  })
+
   it('still works when the address lookup is down: the pin is labelled with its coordinates', async () => {
     const calls = mockApi({
       'GET /api/cars/available': cars,

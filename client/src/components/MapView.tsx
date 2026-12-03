@@ -39,7 +39,7 @@ export default function MapView({
     const points: [number, number][] = [target]
     if (origin) {
       const from: [number, number] = [origin.lat, origin.lon]
-      L.marker(from, { icon: originIcon, title: 'You are here' }).addTo(map)
+      L.marker(from, { icon: originIcon, title: 'Start' }).addTo(map)
       points.push(from)
     }
     if (path?.length) {

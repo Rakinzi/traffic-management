@@ -12,6 +12,8 @@ const tripSchema = new Schema(
     destination: { type: String, required: true, trim: true },
     // Where the destination is on the map. Optional: trips recorded before maps were added have none.
     location: { type: new Schema({ lat: Number, lon: Number }, { _id: false }) },
+    // Where the trip started (the driver's phone location), so the route to the destination can be drawn later.
+    origin: { type: new Schema({ lat: Number, lon: Number }, { _id: false }) },
     fuel: {
       mileage: Number,
       amount: Number,

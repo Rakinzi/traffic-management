@@ -18,7 +18,7 @@ const locationMessage = (code?: number) =>
     : 'Could not find your location. You can still enter the mileage yourself.'
 
 /** Where we are going on a map, plus the road distance from where we are if the device shares its location. */
-export function DestinationMap({ place, onUseDistance }: { place: Place; onUseDistance: (km: number) => void }) {
+export function DestinationMap({ place, onUseDistance, onOrigin }: { place: Place; onUseDistance: (km: number) => void; onOrigin?: (o: { lat: number; lon: number }) => void }) {
   const [origin, setOrigin] = useState<{ lat: number; lon: number } | null>(null)
   const [route, setRoute] = useState<Route | null>(null)
   const [locating, setLocating] = useState(false)
@@ -47,7 +47,9 @@ export function DestinationMap({ place, onUseDistance }: { place: Place; onUseDi
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false)
-        setOrigin({ lat: pos.coords.latitude, lon: pos.coords.longitude })
+        const here = { lat: pos.coords.latitude, lon: pos.coords.longitude }
+        setOrigin(here)
+        onOrigin?.(here)
       },
       (err) => {
         setLocating(false)
@@ -56,6 +58,21 @@ export function DestinationMap({ place, onUseDistance }: { place: Place; onUseDi
       { timeout: 10_000, maximumAge: 60_000 },
     )
   }
+
+  // If this site is already allowed to see the location, use it straight away: the start of the trip is saved with it.
+  useEffect(() => {
+    if (!('geolocation' in navigator) || !navigator.permissions?.query) return
+    let cancelled = false
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((p) => !cancelled && p.state === 'granted' && locate())
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+    // Once, when the map first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="space-y-3">

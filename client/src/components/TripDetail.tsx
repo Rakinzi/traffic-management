@@ -1,3 +1,5 @@
+import { CarPhoto } from '@/components/CarPhoto'
+import { PlateChip } from '@/components/PlateChip'
 import { TripMap } from '@/components/TripMap'
 import { formatDay } from '@/lib/format'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -7,13 +9,14 @@ export interface Trip {
   date: string
   destination: string
   location?: { lat: number; lon: number } | null
+  origin?: { lat: number; lon: number } | null
   jobNumber?: number
   description?: string
   startMileage: number
   endMileage: number
   legs?: { start: string; end: string }[]
   fuel?: { mileage?: number; amount?: number; litres?: number }
-  car?: { name: string; plate: string; isActive: boolean } | null
+  car?: { _id?: string; name: string; plate: string; isActive: boolean; imageVersion?: number } | null
   client?: { name: string } | null
   driver?: { name: string } | null
 }
@@ -39,9 +42,25 @@ export function TripDetail({ trip, onClose }: { trip: Trip | null; onClose: () =
               <DialogTitle>{trip.destination}</DialogTitle>
               <DialogDescription className="font-mono">{formatDay(trip.date)}</DialogDescription>
             </DialogHeader>
+            <div className="flex items-center gap-4">
+              {trip.car?._id ? (
+                <CarPhoto car={trip.car as { _id: string; name: string; plate: string; imageVersion?: number }} showPlate className="h-20 w-28 shrink-0 overflow-hidden rounded-lg object-cover" />
+              ) : null}
+              <div className="min-w-0 space-y-1.5">
+                <p className="font-medium">
+                  {trip.car ? (
+                    <>
+                      {trip.car.name} <PlateChip plate={trip.car.plate} />
+                    </>
+                  ) : (
+                    'Unknown car'
+                  )}
+                </p>
+                {trip.car && !trip.car.isActive && <p className="text-sm text-muted-foreground">This car has left the fleet</p>}
+              </div>
+            </div>
             <dl className="divide-y">
               {trip.driver && <Row label="Driver">{trip.driver.name}</Row>}
-              <Row label="Vehicle">{trip.car ? `${trip.car.name} ${trip.car.plate}` : 'Unknown car'}</Row>
               {trip.client && <Row label="Client">{trip.client.name}</Row>}
               {trip.jobNumber !== undefined && <Row label="Job number">{trip.jobNumber}</Row>}
               {trip.description && <Row label="Description">{trip.description}</Row>}
@@ -66,7 +85,7 @@ export function TripDetail({ trip, onClose }: { trip: Trip | null; onClose: () =
                 </Row>
               )}
             </dl>
-            <TripMap destination={trip.destination} location={trip.location} />
+            <TripMap destination={trip.destination} location={trip.location} origin={trip.origin} />
           </>
         )}
       </DialogContent>

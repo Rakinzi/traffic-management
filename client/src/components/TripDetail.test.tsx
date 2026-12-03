@@ -17,12 +17,27 @@ const trip: Trip = {
   endMileage: 54101,
   legs: [{ start: '08:00', end: '09:30' }],
   fuel: { mileage: 54000, amount: 40, litres: 28.5 },
-  car: { name: 'Mercedes Benz', plate: 'AEF8596', isActive: true },
+  car: { _id: 'c9', name: 'Mercedes Benz', plate: 'AEF8596', isActive: true, imageVersion: 2 },
   client: { name: 'Delta' },
   driver: { name: 'Tinashe Karodza' },
 }
 
 describe('TripDetail', () => {
+  it('shows the vehicle photo beside its name and plate', () => {
+    render(<TripDetail trip={trip} onClose={() => {}} />)
+    const photo = screen.getByAltText('Photo of Mercedes Benz')
+    expect(photo).toHaveAttribute('src', '/api/cars/c9/image?v=2')
+    // The photo comes before the name in the row, so it sits on the left.
+    const name = screen.getByText('Mercedes Benz', { exact: false })
+    expect(photo.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows the plate in place of a photo when the car has none', () => {
+    render(<TripDetail trip={{ ...trip, car: { ...trip.car!, imageVersion: undefined } }} onClose={() => {}} />)
+    expect(screen.queryByAltText('Photo of Mercedes Benz')).not.toBeInTheDocument()
+    expect(screen.getAllByText('AEF8596').length).toBeGreaterThan(0)
+  })
+
   it('shows the map of the destination to whoever opens the trip', () => {
     render(<TripDetail trip={{ ...trip, location: { lat: -17.83, lon: 31.05 } }} onClose={() => {}} />)
     expect(screen.getByTestId('trip-map')).toHaveAttribute('data-exact', 'yes')

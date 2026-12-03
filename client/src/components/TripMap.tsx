@@ -11,11 +11,32 @@ interface Found {
  * Where a trip went. Trips recorded with a point show it exactly; older ones have only the destination text, so the
  * place is looked up from the name and marked approximate. If neither works the dialog says so instead of showing nothing.
  */
-export function TripMap({ destination, location }: { destination: string; location?: { lat: number; lon: number } | null }) {
+interface Road {
+  distanceKm: number
+  path: [number, number][]
+}
+
+export function TripMap({
+  destination,
+  location,
+  origin,
+}: {
+  destination: string
+  location?: { lat: number; lon: number } | null
+  origin?: { lat: number; lon: number } | null
+}) {
   const lookup = useQuery({
     queryKey: ['place-lookup', destination],
     queryFn: () => api<Found>(`/api/places?${new URLSearchParams({ q: destination })}`),
     enabled: !location && destination.trim().length >= 3,
+    staleTime: 60 * 60_000,
+    retry: 1,
+  })
+  const road = useQuery({
+    queryKey: ['trip-road', origin, location],
+    queryFn: () =>
+      api<Road>(`/api/route?${new URLSearchParams({ fromLat: String(origin!.lat), fromLon: String(origin!.lon), toLat: String(location!.lat), toLon: String(location!.lon) })}`),
+    enabled: !!origin && !!location,
     staleTime: 60 * 60_000,
     retry: 1,
   })
@@ -31,10 +52,25 @@ export function TripMap({ destination, location }: { destination: string; locati
   return (
     <figure className="space-y-2">
       <SafeMap fallback={<MapUnavailable lat={point.lat} lon={point.lon} label={destination} link={false} />}>
-        <MapView destination={{ ...point, label: destination }} />
+        <MapView
+          destination={{ ...point, label: destination }}
+          origin={origin ?? undefined}
+          // The road if routing answered, otherwise a straight line, so a recorded start never shows without a link to the destination.
+          path={origin && location ? (road.data?.path ?? (road.isError ? [[origin.lat, origin.lon], [point.lat, point.lon]] : undefined)) : undefined}
+        />
       </SafeMap>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{location ? 'Destination as recorded' : 'Approximate: placed from the destination name'}</span>
+        <span>
+          {!location
+            ? 'Approximate: placed from the destination name'
+            : origin
+              ? road.data
+                ? `Expected road from the start point, ${road.data.distanceKm} km`
+                : road.isError
+                  ? 'Straight line from the start point (road route unavailable)'
+                  : 'Start point and destination as recorded'
+              : 'Destination as recorded. No start point was recorded.'}
+        </span>
         <a href={osmLink(point.lat, point.lon)} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">
           Open in OpenStreetMap
         </a>

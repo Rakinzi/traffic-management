@@ -124,7 +124,7 @@ export function carsRouter(imageStore: ImageStore): Router {
       ...t,
       driver: driverId,
       client: clientId,
-      car: { name: car.name, plate: car.plate, isActive: car.isActive },
+      car: { _id: car._id, name: car.name, plate: car.plate, isActive: car.isActive, imageVersion: car.imageVersion },
     }));
     res.json({ car, stats: { trips: stats.trips, totalKm: stats.totalKm, lastTripAt: stats.lastTripAt }, recentTrips });
   });

@@ -33,3 +33,21 @@ describe('trip destination location', () => {
     expect(bad.status).toBe(422);
   });
 });
+
+describe('trip start point', () => {
+  it('saves where the trip started and returns it with the trip and the car photo version', async () => {
+    const app = createApp();
+    const { agent } = await agentWithLogin(app, 'driver');
+    const car = await Car.create({ name: 'Hilux', plate: 'AAA1', imageVersion: 3 });
+    const res = await agent.post('/api/trips').send({
+      carId: String(car._id), destination: 'Eastgate', endMileage: 10,
+      location: { lat: -17.83, lon: 31.05 }, origin: { lat: -17.78, lon: 31.01 },
+    });
+    expect(res.status).toBe(201);
+    const mine = (await agent.get('/api/trips/mine')).body.items[0];
+    expect(mine.origin).toEqual({ lat: -17.78, lon: 31.01 });
+    expect(mine.car).toMatchObject({ _id: String(car._id), imageVersion: 3 });
+    const bad = await agent.post('/api/trips').send({ carId: String(car._id), destination: 'X', endMileage: 20, origin: { lat: 200, lon: 0 } });
+    expect(bad.status).toBe(422);
+  });
+});
