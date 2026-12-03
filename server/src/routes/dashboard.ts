@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { HttpError } from '../errors.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Car } from '../models/car.js';
 import { StatusChange } from '../models/statusChange.js';
@@ -94,14 +95,25 @@ async function recentTrips(filter: Record<string, unknown>, limit: number) {
   return (docs as unknown as TripDoc[]).map(tripRow);
 }
 
+/** ?month=YYYY-MM picks the month on screen; absent means this month. A month in the future is a 422. */
+function monthFromQuery(raw: unknown, now = new Date()): Date {
+  if (raw === undefined || raw === '') return now;
+  const m = typeof raw === 'string' ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(raw) : null;
+  if (!m) throw new HttpError(422, 'month must look like 2026-12');
+  const picked = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1));
+  if (picked > new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))) throw new HttpError(422, 'That month has not happened yet');
+  return picked;
+}
+
 export function dashboardRouter(): Router {
   const router = Router();
   router.use(requireAuth);
 
-  router.get('/admin', requireRole('admin'), async (_req, res) => {
-    const { previous, start, next } = monthBounds();
+  router.get('/admin', requireRole('admin'), async (req, res) => {
+    const anchor = monthFromQuery(req.query.month);
+    const { previous, start, next } = monthBounds(anchor);
 
-    const [carsActive, carsInactive, driversActive, driversInactive, month, last, topCars, trips, changes, daily, monthly] =
+    const [carsActive, carsInactive, driversActive, driversInactive, month, last, topCars, trips, changes, daily, monthly, anyTrip] =
       await Promise.all([
         Car.countDocuments({ isActive: true }),
         Car.countDocuments({ isActive: false }),
@@ -131,7 +143,8 @@ export function dashboardRouter(): Router {
         recentTrips({}, 8),
         StatusChange.find().sort({ at: -1 }).limit(6).lean(),
         dailySeries(start, next),
-        monthlySeries(new Date()),
+        monthlySeries(anchor),
+        Trip.exists({}),
       ]);
 
     const ids = (type: 'user' | 'car') => changes.filter((c) => c.entityType === type).map((c) => c.entityId);
@@ -144,6 +157,9 @@ export function dashboardRouter(): Router {
     const carName = new Map(cars.map((c) => [String(c._id), c.name]));
 
     res.json({
+      period: anchor.toISOString().slice(0, 7),
+      // The three steps of the "Set up your fleet" checklist, true once each has happened at least once.
+      setup: { cars: carsActive + carsInactive > 0, drivers: driversActive + driversInactive > 0, trips: !!anyTrip },
       cars: { active: carsActive, inactive: carsInactive },
       drivers: { active: driversActive, inactive: driversInactive },
       month: { trips: month.trips, distance: month.distance, previousDistance: last.distance },
