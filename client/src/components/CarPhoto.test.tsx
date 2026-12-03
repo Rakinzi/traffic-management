@@ -15,4 +15,8 @@ describe('CarPhoto', () => {
     fireEvent.error(screen.getByRole('img'))
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
+  it('can show the plate on the placeholder so a car without a photo is still recognisable', () => {
+    render(<CarPhoto car={car} showPlate />)
+    expect(screen.getByText('AEQ9639')).toBeInTheDocument()
+  })
 })

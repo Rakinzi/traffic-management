@@ -1,9 +1,8 @@
-import { ImagePlus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CarPhoto } from '@/components/CarPhoto'
+import { useRef, useState, type FormEvent } from 'react'
+import { CarPhotoManager, MAX_PHOTOS } from '@/components/admin/CarPhotoManager'
+import type { CarPhotoRef } from '@/components/CarGallery'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api, ApiError } from '@/lib/api'
@@ -14,8 +13,9 @@ export interface Car {
   plate: string
   currentMileage: number
   isActive: boolean
-  /** Present when the car has a photo; changes whenever the photo does. */
+  /** Present while the car has a cover photo; changes whenever the cover does. */
   imageVersion?: number
+  photos?: CarPhotoRef[]
 }
 
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp']
@@ -37,27 +37,46 @@ export function CarFormDialog({
   const [mileage, setMileage] = useState(String(car?.currentMileage ?? 0))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [photo, setPhoto] = useState<File | null>(null)
-  const [removePhoto, setRemovePhoto] = useState(false)
-  const [preview, setPreview] = useState<string | null>(null)
+  const [photos, setPhotos] = useState<CarPhotoRef[]>(car?.photos ?? [])
+  const [staged, setStaged] = useState<File[]>([])
+  const [busy, setBusy] = useState(false)
   // Once the car exists, a retry after a failed photo upload must not create it a second time.
   const savedId = useRef<string | null>(car?._id ?? null)
-  const fileInput = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    if (!photo) return setPreview(null)
-    const url = URL.createObjectURL(photo)
-    setPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [photo])
+  const fail = (err: unknown) => (err instanceof ApiError ? err.message : 'could not reach the server')
 
-  function choose(file: File | undefined) {
-    if (!file) return
+  async function addPhotos(chosen: File[]) {
     setError(null)
-    if (!ACCEPTED.includes(file.type)) return setError('Use a JPEG, PNG or WebP photo.')
-    if (file.size > MAX_BYTES) return setError('That photo is over 12 MB. Choose a smaller one.')
-    setPhoto(file)
-    setRemovePhoto(false)
+    const bad = chosen.find((f) => !ACCEPTED.includes(f.type) || f.size > MAX_BYTES)
+    if (bad) return setError(!ACCEPTED.includes(bad.type) ? 'Use a JPEG, PNG or WebP photo.' : 'That photo is over 12 MB. Choose a smaller one.')
+    const room = MAX_PHOTOS - photos.length - staged.length
+    const files = chosen.slice(0, Math.max(room, 0))
+    if (files.length < chosen.length) setError(`A car can have up to ${MAX_PHOTOS} photos.`)
+    if (!files.length) return
+    if (!savedId.current) return setStaged((s) => [...s, ...files])
+    setBusy(true)
+    try {
+      for (const f of files) setPhotos((await api<Car>(`/api/cars/${savedId.current}/photos`, { method: 'POST', body: f })).photos ?? [])
+      onDone()
+    } catch (err) {
+      onDone()
+      setError(`A photo was not added: ${fail(err)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function changePhotos(request: () => Promise<Car>) {
+    setError(null)
+    setBusy(true)
+    try {
+      setPhotos((await request()).photos ?? [])
+      onDone()
+    } catch (err) {
+      setError(`Could not change the photos: ${fail(err)}`)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -73,12 +92,16 @@ export function CarFormDialog({
       } else {
         await api(`/api/cars/${savedId.current}`, { method: 'PATCH', body: { name, plate, currentMileage } })
       }
-      try {
-        if (photo) await api(`/api/cars/${savedId.current}/image`, { method: 'PUT', body: photo })
-        else if (removePhoto && car?.imageVersion) await api(`/api/cars/${savedId.current}/image`, { method: 'DELETE' })
-      } catch (err) {
-        onDone()
-        return setError(`The car was saved, but the photo was not: ${err instanceof ApiError ? err.message : 'could not reach the server'}`)
+      // Photos chosen before the car existed go up now, in the order they were chosen (the first becomes the cover).
+      for (const file of staged) {
+        try {
+          await api(`/api/cars/${savedId.current}/photos`, { method: 'POST', body: file })
+        } catch (err) {
+          onDone()
+          return setError(`The car was saved, but a photo was not: ${fail(err)}`)
+        }
+        // Drop it from the staged list as it goes up, so a retry only sends what is left.
+        setStaged((s) => s.slice(1))
       }
       onDone()
       onOpenChange(false)
@@ -91,7 +114,7 @@ export function CarFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <DialogHeader>
             <DialogTitle>{car ? `Edit ${car.name}` : 'Add a car'}</DialogTitle>
@@ -111,44 +134,16 @@ export function CarFormDialog({
             <Label htmlFor="car-mileage">Current mileage (km)</Label>
             <Input id="car-mileage" inputMode="numeric" value={mileage} onChange={(e) => setMileage(e.target.value)} className="font-mono" />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="car-photo">Car photo</Label>
-            <div className="flex items-center gap-3">
-              {preview ? (
-                <img src={preview} alt="Preview of the chosen photo" className="h-16 w-24 rounded-md object-cover" />
-              ) : (
-                <CarPhoto car={removePhoto ? { _id: car?._id ?? '', name: name || 'car' } : { _id: car?._id ?? '', name: name || 'car', imageVersion: car?.imageVersion }} className="h-16 w-24 rounded-md" />
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                  <ImagePlus /> {photo || (car?.imageVersion && !removePhoto) ? 'Replace photo' : 'Upload photo'}
-                </Button>
-                {(photo || (car?.imageVersion && !removePhoto)) && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setPhoto(null)
-                      setRemovePhoto(true)
-                      if (fileInput.current) fileInput.current.value = ''
-                    }}
-                  >
-                    <Trash2 /> Remove photo
-                  </Button>
-                )}
-              </div>
-            </div>
-            <input
-              ref={fileInput}
-              id="car-photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              onChange={(e) => choose(e.target.files?.[0])}
-            />
-            <p className="text-xs text-muted-foreground">JPEG, PNG or WebP. It is resized for you.</p>
-          </div>
+          <CarPhotoManager
+            carId={savedId.current}
+            photos={photos}
+            staged={staged}
+            busy={busy}
+            onAdd={addPhotos}
+            onRemove={(p) => changePhotos(() => api<Car>(`/api/cars/${savedId.current}/photos/${p._id}`, { method: 'DELETE' }))}
+            onMakeCover={(p) => changePhotos(() => api<Car>(`/api/cars/${savedId.current}/photos/${p._id}/cover`, { method: 'PATCH' }))}
+            onRemoveStaged={(i) => setStaged((s) => s.filter((_, k) => k !== i))}
+          />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

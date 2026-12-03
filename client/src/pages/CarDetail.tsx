@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
 import { StatusBadge } from '@/components/admin/StatusBadge'
-import { CarPhoto } from '@/components/CarPhoto'
+import { CarGallery } from '@/components/CarGallery'
 import { PlateChip } from '@/components/PlateChip'
 import { TripDetail, type Trip } from '@/components/TripDetail'
 import { buttonVariants } from '@/components/ui/button'
@@ -39,7 +39,7 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
     return (
       <div role="status" aria-label="Loading" className="space-y-6">
         {backLink}
-        <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Skeleton className="aspect-[4/3] w-full" />
           <div className="space-y-4">
             <Skeleton className="h-8 w-2/3" />
@@ -66,37 +66,40 @@ export default function CarDetail({ mode }: { mode: 'driver' | 'admin' }) {
     <div className="space-y-8">
       {backLink}
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8">
-        <CarPhoto car={car} className="aspect-[4/3] w-full rounded-xl" />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
+        <CarGallery car={car} />
 
-        <div className="flex flex-col gap-5">
-          <div className="space-y-2">
+        <div className="space-y-6 rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-6">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <PlateChip plate={car.plate} />
+              <PlateChip plate={car.plate} className="px-2.5 py-1 text-sm" />
               {admin && <StatusBadge active={car.isActive} />}
             </div>
-            <h1 className="text-2xl font-semibold leading-tight">{car.name}</h1>
-            <p className="font-mono text-lg">{car.currentMileage.toLocaleString()} km</p>
-            <p className="text-sm text-muted-foreground">Current odometer reading</p>
+            <h1 className="text-3xl font-semibold leading-tight">{car.name}</h1>
           </div>
 
-          <dl role="group" aria-label="Usage" className="grid grid-cols-3 divide-x rounded-lg border">
-            <div className="space-y-1 p-3">
+          <div>
+            <p className="text-sm text-muted-foreground">Odometer</p>
+            <p className="font-mono text-3xl font-medium tabular-nums">{car.currentMileage.toLocaleString()} km</p>
+          </div>
+
+          <dl role="group" aria-label="Usage" className="grid grid-cols-3 divide-x border-y py-4">
+            <div className="space-y-1 pr-3">
               <dt className="text-xs text-muted-foreground">Trips</dt>
-              <dd className="font-mono text-sm font-medium">{stats.trips.toLocaleString()}</dd>
+              <dd className="font-mono text-base font-medium">{stats.trips.toLocaleString()}</dd>
             </div>
-            <div className="space-y-1 p-3">
+            <div className="space-y-1 px-3">
               <dt className="text-xs text-muted-foreground">Distance</dt>
-              <dd className="font-mono text-sm font-medium">{stats.totalKm.toLocaleString()} km</dd>
+              <dd className="font-mono text-base font-medium">{stats.totalKm.toLocaleString()} km</dd>
             </div>
-            <div className="space-y-1 p-3">
+            <div className="space-y-1 pl-3">
               <dt className="text-xs text-muted-foreground">Last driven</dt>
-              <dd className="font-mono text-sm font-medium">{stats.lastTripAt ? formatDay(stats.lastTripAt) : 'Not driven yet'}</dd>
+              <dd className="font-mono text-base font-medium">{stats.lastTripAt ? formatDay(stats.lastTripAt) : 'Not driven yet'}</dd>
             </div>
           </dl>
 
           {!admin && car.isActive && (
-            <Link to={`/trips/new?car=${car._id}`} className={buttonVariants({ size: 'lg', className: 'w-full md:w-auto md:self-start' })}>
+            <Link to={`/trips/new?car=${car._id}`} className={buttonVariants({ size: 'lg', className: 'w-full' })}>
               Record journey
             </Link>
           )}

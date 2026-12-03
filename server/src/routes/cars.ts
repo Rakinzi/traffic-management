@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Car } from '../models/car.js';
 import { Trip } from '../models/trip.js';
+import { MAX_PHOTOS, photoKey } from '../services/carPhotos.js';
 import { addStatusRoutes } from './statusRoutes.js';
 import type { ImageStore } from '../services/imageStore.js';
 import { escapeRegex, paginated, parseListQuery, statusFilter } from '../services/pagination.js';
@@ -47,7 +48,6 @@ async function list(query: Record<string, unknown>, forceActive: boolean) {
   return paginated(withUsage, total, page, pageSize);
 }
 
-const imageKey = (id: string) => `cars/${id}.webp`;
 const rawImage = express.raw({ type: () => true, limit: '12mb' });
 
 export function carsRouter(imageStore: ImageStore): Router {
@@ -129,37 +129,89 @@ export function carsRouter(imageStore: ImageStore): Router {
     res.json({ car, stats: { trips: stats.trips, totalKm: stats.totalKm, lastTripAt: stats.lastTripAt }, recentTrips });
   });
 
+  const findCar = async (id: string) => (mongoose.isValidObjectId(id) ? Car.findById(id) : null);
+
+  // The cover photo, used by cards. The client appends ?v=imageVersion, so a long private cache is safe.
   router.get('/:id/image', async (req, res) => {
     const id = String(req.params.id);
-    const car = mongoose.isValidObjectId(id) ? await Car.findById(id).select('imageVersion').lean() : null;
-    const data = car?.imageVersion ? await imageStore.get(imageKey(id)) : null;
+    const car = await findCar(id);
+    const cover = car?.photos[0];
+    const data = cover ? await imageStore.get(photoKey(id, String(cover._id))) : null;
     if (!data) return void res.status(404).json({ error: 'No photo for this car' });
-    // The client appends ?v=imageVersion, so a long private cache is safe.
     res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=86400' }).send(data);
   });
 
-  router.put('/:id/image', requireRole('admin'), rawImage, async (req, res) => {
+  router.get('/:id/photos/:photoId', async (req, res) => {
     const id = String(req.params.id);
-    if (!mongoose.isValidObjectId(id) || !(await Car.exists({ _id: id }))) return void res.status(404).json({ error: 'Car not found' });
+    const photoId = String(req.params.photoId);
+    const car = await findCar(id);
+    const known = mongoose.isValidObjectId(photoId) && car?.photos.some((p) => String(p._id) === photoId);
+    const data = known ? await imageStore.get(photoKey(id, photoId)) : null;
+    if (!data) return void res.status(404).json({ error: 'Photo not found' });
+    // A photo's file never changes, so it can be cached for good.
+    res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=31536000, immutable' }).send(data);
+  });
+
+  router.post('/:id/photos', requireRole('admin'), rawImage, async (req, res) => {
+    const id = String(req.params.id);
+    if (!(await findCar(id))) return void res.status(404).json({ error: 'Car not found' });
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) return void res.status(422).json({ error: 'Choose a photo to upload' });
     let webp: Buffer;
     try {
       // rotate() applies the camera orientation; re-encoding also drops EXIF such as GPS position.
-      webp = await sharp(req.body).rotate().resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+      webp = await sharp(req.body).rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
     } catch {
       return void res.status(422).json({ error: 'That file is not a usable image. Use a JPEG, PNG or WebP photo.' });
     }
-    await imageStore.put(imageKey(id), webp);
-    const car = await Car.findByIdAndUpdate(id, { imageVersion: Date.now() }, { returnDocument: 'after' });
+    const photoId = new mongoose.Types.ObjectId();
+    const now = Date.now();
+    // Conditional on there being room, so two uploads racing cannot pass the limit.
+    const car = await Car.findOneAndUpdate(
+      { _id: id, [`photos.${MAX_PHOTOS - 1}`]: { $exists: false } },
+      { $push: { photos: { _id: photoId, v: now } } },
+      { returnDocument: 'after' },
+    );
+    if (!car) return void res.status(409).json({ error: `A car can have up to ${MAX_PHOTOS} photos. Remove one to add another.` });
+    try {
+      await imageStore.put(photoKey(id, String(photoId)), webp);
+    } catch (err) {
+      await Car.updateOne({ _id: id }, { $pull: { photos: { _id: photoId } } });
+      throw err;
+    }
+    if (car.photos.length === 1) {
+      car.imageVersion = now;
+      await car.save();
+    }
+    res.status(201).json(car);
+  });
+
+  router.patch('/:id/photos/:photoId/cover', requireRole('admin'), async (req, res) => {
+    const id = String(req.params.id);
+    const photoId = String(req.params.photoId);
+    const car = await findCar(id);
+    const index = car ? car.photos.findIndex((p) => String(p._id) === photoId) : -1;
+    if (!car || index < 0) return void res.status(404).json({ error: 'Photo not found' });
+    if (index > 0) {
+      const [chosen] = car.photos.splice(index, 1);
+      car.photos.unshift(chosen);
+      car.imageVersion = Date.now();
+      await car.save();
+    }
     res.json(car);
   });
 
-  router.delete('/:id/image', requireRole('admin'), async (req, res) => {
+  router.delete('/:id/photos/:photoId', requireRole('admin'), async (req, res) => {
     const id = String(req.params.id);
-    if (!mongoose.isValidObjectId(id) || !(await Car.exists({ _id: id }))) return void res.status(404).json({ error: 'Car not found' });
-    await imageStore.remove(imageKey(id));
-    await Car.updateOne({ _id: id }, { $unset: { imageVersion: 1 } });
-    res.status(204).end();
+    const photoId = String(req.params.photoId);
+    const car = await findCar(id);
+    const index = car ? car.photos.findIndex((p) => String(p._id) === photoId) : -1;
+    if (!car || index < 0) return void res.status(404).json({ error: 'Photo not found' });
+    car.photos.splice(index, 1);
+    // Removing the cover promotes the next photo, which changes what cards show.
+    if (index === 0) car.imageVersion = car.photos.length ? Date.now() : undefined;
+    await car.save();
+    await imageStore.remove(photoKey(id, photoId));
+    res.json(car);
   });
 
   addStatusRoutes(router, 'car', (doc) => doc);

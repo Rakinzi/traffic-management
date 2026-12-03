@@ -6,7 +6,7 @@ import { mockApi } from '@/test/mockApi'
 import CarDetail from './CarDetail'
 
 const summary = {
-  car: { _id: 'c1', name: 'Toyota Hilux', plate: 'AEF7146', currentMileage: 88360, isActive: true, imageVersion: 5 },
+  car: { _id: 'c1', name: 'Toyota Hilux', plate: 'AEF7146', currentMileage: 88360, isActive: true, imageVersion: 5, photos: [{ _id: 'p1', v: 1 }, { _id: 'p2', v: 2 }] },
   stats: { trips: 12, totalKm: 3450, lastTripAt: '2026-11-20T08:00:00.000Z' },
   recentTrips: [
     {
@@ -43,7 +43,8 @@ describe('CarDetail', () => {
     expect(within(stats).getByText('12')).toBeInTheDocument()
     expect(within(stats).getByText('3,450 km')).toBeInTheDocument()
     expect(within(stats).getByText('20 Nov 2026')).toBeInTheDocument()
-    expect(screen.getByAltText('Photo of Toyota Hilux')).toBeInTheDocument()
+    expect(screen.getByAltText('Toyota Hilux, photo 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('Odometer')).toBeInTheDocument()
   })
 
   it('lets a driver start a journey in this car, and opens a recent trip', async () => {
