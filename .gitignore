@@ -5,3 +5,17 @@ dist/
 *.log
 coverage/
 uploads/
+
+# macOS
+.DS_Store
+
+# Local-only: demo passwords, screenshots and design handoff files
+docs/dev-credentials.md
+output/
+
+# Build and tooling leftovers
+*.tsbuildinfo
+.env.*
+!.env.example
+.vite/
+.railway/
