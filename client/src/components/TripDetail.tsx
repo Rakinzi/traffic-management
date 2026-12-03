@@ -45,10 +45,12 @@ export function TripDetail({ trip, onClose }: { trip: Trip | null; onClose: () =
               {trip.client && <Row label="Client">{trip.client.name}</Row>}
               {trip.jobNumber !== undefined && <Row label="Job number">{trip.jobNumber}</Row>}
               {trip.description && <Row label="Description">{trip.description}</Row>}
-              <Row label="Mileage">
+              <Row label="Odometer">
                 <span className="font-mono">
                   {trip.startMileage.toLocaleString()} to {trip.endMileage.toLocaleString()}
-                </span>{' '}
+                </span>
+              </Row>
+              <Row label="Distance">
                 <span className="font-mono font-medium">{(trip.endMileage - trip.startMileage).toLocaleString()} km</span>
               </Row>
               {!!trip.legs?.length && <Row label="Times">{trip.legs.map((l) => `${l.start} to ${l.end}`).join(', ')}</Row>}
