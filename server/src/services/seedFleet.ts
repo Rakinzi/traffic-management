@@ -1,11 +1,22 @@
 import { Car } from '../models/car.js';
 
-/** The fleet as it stood in the PHP logbook: name, plate and the odometer reading to continue from. */
+/**
+ * The fleet as it stood in the PHP logbook's vehicle list: name, plate and the odometer to continue from.
+ * The first four carry the readings from the original data; the rest start at 0 because the PHP list showed no
+ * reading for them. A driver enters the real start reading on their first trip, and an admin can correct it on the car.
+ */
 export const STARTING_FLEET = [
   { name: 'Toyota Allex', plate: 'AEQ9639', currentMileage: 177817 },
-  { name: 'Toyota Fielder', plate: 'AGI2489', currentMileage: 99723 },
+  { name: 'Toyota Allex', plate: 'AEW7522', currentMileage: 0 },
+  { name: 'Total Media Bike', plate: 'AER2304', currentMileage: 0 },
+  { name: 'Toyota', plate: 'AEA0521', currentMileage: 0 },
   { name: 'Mercedes Benz', plate: 'AEF8596', currentMileage: 54000 },
   { name: 'Toyota Hiace', plate: 'AFY7146', currentMileage: 88000 },
+  { name: 'Toyota Fielder', plate: 'AGI2489', currentMileage: 99723 },
+  { name: 'Toyota Starlet', plate: 'AFO4575', currentMileage: 0 },
+  { name: 'Blue Toyota Fielder', plate: 'AHC7460', currentMileage: 0 },
+  { name: 'Silver Axio', plate: 'AGY6156', currentMileage: 0 },
+  { name: 'Bronze Axio', plate: 'AHY1560', currentMileage: 0 },
 ];
 
 /**
