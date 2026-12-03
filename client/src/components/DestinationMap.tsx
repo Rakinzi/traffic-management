@@ -1,13 +1,10 @@
 import { Navigation } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { MapUnavailable, MapView, SafeMap } from '@/components/SafeMap'
 import { api, ApiError } from '@/lib/api'
 import type { Place } from './DestinationInput'
-
-// Leaflet is loaded only when a destination is chosen, so the rest of the app stays light.
-const MapView = lazy(() => import('./MapView'))
 
 interface Route {
   distanceKm: number
@@ -62,9 +59,9 @@ export function DestinationMap({ place, onUseDistance }: { place: Place; onUseDi
 
   return (
     <div className="space-y-3">
-      <Suspense fallback={<Skeleton className="h-56 w-full sm:h-72" />}>
+      <SafeMap fallback={<MapUnavailable lat={place.lat} lon={place.lon} label={place.label} />}>
         <MapView destination={place} origin={origin ?? undefined} path={route?.path} />
-      </Suspense>
+      </SafeMap>
 
       {route ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card p-3 text-sm">

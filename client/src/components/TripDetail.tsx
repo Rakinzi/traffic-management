@@ -1,3 +1,4 @@
+import { TripMap } from '@/components/TripMap'
 import { formatDay } from '@/lib/format'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
@@ -5,6 +6,7 @@ export interface Trip {
   _id: string
   date: string
   destination: string
+  location?: { lat: number; lon: number } | null
   jobNumber?: number
   description?: string
   startMileage: number
@@ -62,6 +64,7 @@ export function TripDetail({ trip, onClose }: { trip: Trip | null; onClose: () =
                 </Row>
               )}
             </dl>
+            <TripMap destination={trip.destination} location={trip.location} />
           </>
         )}
       </DialogContent>

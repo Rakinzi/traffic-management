@@ -1,0 +1,35 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { Car } from '../src/models/car.js';
+import { agentWithLogin, setupTestDb } from './helpers.js';
+
+setupTestDb();
+
+describe('trip destination location', () => {
+  let app: ReturnType<typeof createApp>;
+  beforeEach(() => {
+    app = createApp();
+  });
+
+  it('saves the destination point, and both the driver and the admin get it back', async () => {
+    const { agent } = await agentWithLogin(app, 'driver');
+    const car = await Car.create({ name: 'Hilux', plate: 'AAA1' });
+    const res = await agent.post('/api/trips').send({ carId: String(car._id), destination: 'Eastgate', endMileage: 10, location: { lat: -17.83, lon: 31.05 } });
+    expect(res.status).toBe(201);
+    expect(res.body.location).toEqual({ lat: -17.83, lon: 31.05 });
+    expect((await agent.get('/api/trips/mine')).body.items[0].location).toEqual({ lat: -17.83, lon: 31.05 });
+
+    const { agent: admin } = await agentWithLogin(app, 'admin');
+    expect((await admin.get('/api/trips')).body.items[0].location).toEqual({ lat: -17.83, lon: 31.05 });
+  });
+
+  it('still saves a trip with no location, and refuses an impossible one', async () => {
+    const { agent } = await agentWithLogin(app, 'driver');
+    const car = await Car.create({ name: 'Hilux', plate: 'AAA1' });
+    const plain = await agent.post('/api/trips').send({ carId: String(car._id), destination: 'Somewhere', endMileage: 10 });
+    expect(plain.status).toBe(201);
+    expect(plain.body.location).toBeUndefined();
+    const bad = await agent.post('/api/trips').send({ carId: String(car._id), destination: 'Nowhere', endMileage: 20, location: { lat: 123, lon: 31 } });
+    expect(bad.status).toBe(422);
+  });
+});

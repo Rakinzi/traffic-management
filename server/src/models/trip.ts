@@ -10,6 +10,8 @@ const tripSchema = new Schema(
     jobNumber: { type: Number },
     description: { type: String, trim: true },
     destination: { type: String, required: true, trim: true },
+    // Where the destination is on the map. Optional: trips recorded before maps were added have none.
+    location: { type: new Schema({ lat: Number, lon: Number }, { _id: false }) },
     fuel: {
       mileage: Number,
       amount: Number,

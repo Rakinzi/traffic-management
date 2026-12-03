@@ -1,6 +1,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef } from 'react'
+import { addBaseLayer } from '@/lib/mapTiles'
 
 export interface LatLon {
   lat: number
@@ -31,10 +32,7 @@ export default function MapView({
       // One-finger drag would hijack scrolling the form on a phone; pinch still zooms.
       dragging: !L.Browser.mobile,
     })
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map)
+    addBaseLayer(map)
 
     const target: [number, number] = [destination.lat, destination.lon]
     L.marker(target, { icon: destinationIcon, title: destination.label }).addTo(map)
@@ -51,7 +49,11 @@ export default function MapView({
     if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [28, 28] })
     else map.setView(target, 14)
 
+    // Inside a dialog the box can still be animating to its size when the map is made; re-measure once it settles.
+    const settle = setTimeout(() => map.invalidateSize(), 250)
+
     return () => {
+      clearTimeout(settle)
       map.remove()
     }
   }, [destination.lat, destination.lon, destination.label, origin?.lat, origin?.lon, path])

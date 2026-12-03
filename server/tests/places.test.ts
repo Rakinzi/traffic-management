@@ -96,3 +96,34 @@ describe('GET /api/places', () => {
     expect(url.searchParams.get('countrycodes')).toBe('zw');
   });
 });
+
+describe('GET /api/places/reverse', () => {
+  const photonReverse = { features: [{ geometry: { coordinates: [31.05, -17.83] }, properties: { name: 'Eastgate Mall', city: 'Harare', country: 'Zimbabwe' } }] };
+  const login = async (fetchPlaces: ReturnType<typeof vi.fn>) => agentWithLogin(createApp({ placesFetch: fetchPlaces as unknown as typeof fetch }), 'driver');
+
+  it('names the spot that was clicked', async () => {
+    const { agent } = await login(vi.fn(async () => ok(photonReverse)));
+    const res = await agent.get('/api/places/reverse?lat=-17.83&lon=31.05');
+    expect(res.body).toEqual({ label: 'Eastgate Mall, Harare, Zimbabwe' });
+  });
+
+  it('falls back to Nominatim when Photon is down', async () => {
+    const f = vi.fn(async (url: string) => (String(url).includes('photon') ? new Response('', { status: 503 }) : ok({ display_name: 'Borrowdale, Harare' })));
+    const { agent } = await login(f);
+    expect((await agent.get('/api/places/reverse?lat=-17.7&lon=31.1')).body).toEqual({ label: 'Borrowdale, Harare' });
+  });
+
+  it('never fails the caller: with both services down it answers with no label', async () => {
+    const { agent } = await login(vi.fn(async () => new Response('', { status: 503 })));
+    const res = await agent.get('/api/places/reverse?lat=-17.5&lon=31.2');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ label: null });
+  });
+
+  it('rejects bad coordinates and signed-out callers', async () => {
+    const { agent } = await login(vi.fn());
+    expect((await agent.get('/api/places/reverse?lat=abc&lon=31')).status).toBe(422);
+    expect((await agent.get('/api/places/reverse?lat=95&lon=31')).status).toBe(422);
+    expect((await request(createApp()).get('/api/places/reverse?lat=-17&lon=31')).status).toBe(401);
+  });
+});

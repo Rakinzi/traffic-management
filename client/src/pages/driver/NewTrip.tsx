@@ -1,14 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { MapPin } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
 import { ClientPicker, type ClientOption } from '@/components/ClientPicker'
 import { DestinationInput, type Place } from '@/components/DestinationInput'
 import { DestinationMap } from '@/components/DestinationMap'
 import { CarPhoto } from '@/components/CarPhoto'
+import { MapPicker, MapUnavailable, SafeMap } from '@/components/SafeMap'
 import { LoadingButton } from '@/components/LoadingButton'
 import { NavButton } from '@/components/NavButton'
 import { PageHeader } from '@/components/PageHeader'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -44,6 +47,22 @@ export default function NewTrip() {
   })
   const car = data?.items.find((c) => c._id === carId)
 
+  async function pickOnMap(p: { lat: number; lon: number }) {
+    pinned.current = true
+    const fallback = `Pinned location ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`
+    setPlace({ ...p, label: fallback })
+    setF((s) => ({ ...s, destination: fallback }))
+    // Name the spot. If the lookup is down the coordinates label stays, so the pin is never lost.
+    try {
+      const { label } = await api<{ label: string | null }>(`/api/places/reverse?${new URLSearchParams({ lat: String(p.lat), lon: String(p.lon) })}`)
+      if (!label) return
+      setPlace((cur) => (cur && cur.lat === p.lat && cur.lon === p.lon ? { ...cur, label } : cur))
+      setF((s) => (s.destination === fallback ? { ...s, destination: label } : s))
+    } catch {
+      /* keep the coordinates label */
+    }
+  }
+
   const [client, setClient] = useState<ClientOption | null>(null)
   const [f, setF] = useState({
     date: today(),
@@ -61,6 +80,9 @@ export default function NewTrip() {
     end: '',
   })
   const [place, setPlace] = useState<Place | null>(null)
+  const [picking, setPicking] = useState(false)
+  // A pin the driver placed on the map is deliberate: editing the address text afterwards must not throw it away.
+  const pinned = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -117,6 +139,7 @@ export default function NewTrip() {
           jobNumber: num(f.jobNumber),
           description: f.description.trim() || undefined,
           destination: f.destination.trim(),
+          location: place ? { lat: place.lat, lon: place.lon } : undefined,
           fuel: hasFuel ? fuel : undefined,
           legs: legs.length ? legs : undefined,
           startMileage: startValue,
@@ -165,9 +188,39 @@ export default function NewTrip() {
             id="dest"
             value={f.destination}
             onChange={(destination) => setF((s) => ({ ...s, destination }))}
-            onPlace={setPlace}
+            onPlace={(p) => {
+              if (p === null && pinned.current) return
+              pinned.current = false
+              setPlace(p)
+            }}
           />
-          {place && (
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" aria-expanded={picking} onClick={() => setPicking((v) => !v)}>
+              <MapPin /> {picking ? 'Done choosing' : place ? 'Move pin on map' : 'Choose on map'}
+            </Button>
+            {place && pinned.current && !picking && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  pinned.current = false
+                  setPlace(null)
+                }}
+              >
+                Remove pin
+              </Button>
+            )}
+          </div>
+          {picking && (
+            <div className="space-y-2">
+              <SafeMap height="h-64 sm:h-80" fallback={<MapUnavailable label="You can still type the destination above." />}>
+                <MapPicker value={place} onPick={pickOnMap} />
+              </SafeMap>
+              <p className="text-sm text-muted-foreground">Tap the map to drop a pin, then drag it to adjust. The address is filled in for you.</p>
+            </div>
+          )}
+          {place && !picking && (
             <DestinationMap
               place={place}
               onUseDistance={(km) => setF((s) => ({ ...s, end: String(startValue + Math.round(km)) }))}

@@ -1,6 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as rtlRender, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TripDetail, type Trip } from './TripDetail'
+
+vi.mock('./TripMap', () => ({ TripMap: (p: { location?: unknown }) => <div data-testid="trip-map" data-exact={p.location ? 'yes' : 'no'} /> }))
+
+const render = (ui: React.ReactElement) => rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 
 const trip: Trip = {
   _id: 't1',
@@ -18,6 +23,11 @@ const trip: Trip = {
 }
 
 describe('TripDetail', () => {
+  it('shows the map of the destination to whoever opens the trip', () => {
+    render(<TripDetail trip={{ ...trip, location: { lat: -17.83, lon: 31.05 } }} onClose={() => {}} />)
+    expect(screen.getByTestId('trip-map')).toHaveAttribute('data-exact', 'yes')
+  })
+
   it('shows every recorded field of the trip', () => {
     render(<TripDetail trip={trip} onClose={() => {}} />)
     const d = screen.getByRole('dialog')

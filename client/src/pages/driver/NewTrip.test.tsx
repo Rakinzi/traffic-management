@@ -125,3 +125,63 @@ describe('NewTrip', () => {
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ clientId: 'k1' })
   })
 })
+
+describe('NewTrip map picker', () => {
+  vi.mock('@/components/MapPicker', () => ({
+    default: (p: { onPick: (c: { lat: number; lon: number }) => void }) => (
+      <button type="button" onClick={() => p.onPick({ lat: -17.7, lon: 31.1 })}>
+        DROP PIN
+      </button>
+    ),
+  }))
+  vi.mock('@/components/MapView', () => ({ default: () => <div data-testid="map" /> }))
+
+  it('fills the address from a pin and saves the point with the trip', async () => {
+    const calls = mockApi({
+      'GET /api/cars/available': cars,
+      'GET /api/places/reverse': () => ({ status: 200, body: { label: 'Borrowdale, Harare' } }),
+      'POST /api/trips': () => ({ status: 201, body: { _id: 't1' } }),
+    })
+    renderTrip()
+    await userEvent.click(await screen.findByRole('button', { name: /choose on map/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'DROP PIN' }))
+    await waitFor(() => expect(screen.getByLabelText(/^destination$/i)).toHaveValue('Borrowdale, Harare'))
+    await userEvent.type(screen.getByLabelText(/^end mileage$/i), '1022')
+    await userEvent.click(screen.getByRole('button', { name: /record trip/i }))
+    await screen.findByText('MY TRIPS')
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ destination: 'Borrowdale, Harare', location: { lat: -17.7, lon: 31.1 } })
+  })
+
+  it('still works when the address lookup is down: the pin is labelled with its coordinates', async () => {
+    const calls = mockApi({
+      'GET /api/cars/available': cars,
+      'GET /api/places/reverse': () => ({ status: 200, body: { label: null } }),
+      'POST /api/trips': () => ({ status: 201, body: { _id: 't1' } }),
+    })
+    renderTrip()
+    await userEvent.click(await screen.findByRole('button', { name: /choose on map/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'DROP PIN' }))
+    expect(screen.getByLabelText(/^destination$/i)).toHaveValue('Pinned location -17.70000, 31.10000')
+    await userEvent.type(screen.getByLabelText(/^end mileage$/i), '1022')
+    await userEvent.click(screen.getByRole('button', { name: /record trip/i }))
+    await screen.findByText('MY TRIPS')
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ location: { lat: -17.7, lon: 31.1 } })
+  })
+
+  it('keeps the pin when the address text is edited by hand', async () => {
+    const calls = mockApi({
+      'GET /api/cars/available': cars,
+      'GET /api/places/reverse': () => ({ status: 200, body: { label: 'Borrowdale' } }),
+      'POST /api/trips': () => ({ status: 201, body: { _id: 't1' } }),
+    })
+    renderTrip()
+    await userEvent.click(await screen.findByRole('button', { name: /choose on map/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'DROP PIN' }))
+    await waitFor(() => expect(screen.getByLabelText(/^destination$/i)).toHaveValue('Borrowdale'))
+    await userEvent.type(screen.getByLabelText(/^destination$/i), ', gate 2')
+    await userEvent.type(screen.getByLabelText(/^end mileage$/i), '1022')
+    await userEvent.click(screen.getByRole('button', { name: /record trip/i }))
+    await screen.findByText('MY TRIPS')
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ destination: 'Borrowdale, gate 2', location: { lat: -17.7, lon: 31.1 } })
+  })
+})

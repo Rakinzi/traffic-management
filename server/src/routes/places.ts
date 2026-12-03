@@ -82,5 +82,40 @@ export function placesRouter(fetchPlaces: typeof fetch): Router {
     }
   });
 
+  // A map click turned into an address. This never fails the caller: with no name found the client labels the pin
+  // with its coordinates, so picking a place on the map works even when both geocoders are down.
+  const reverseCache = new Map<string, string | null>();
+  router.get('/reverse', async (req, res) => {
+    const lat = Number(req.query.lat);
+    const lon = Number(req.query.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      return void res.status(422).json({ error: 'Provide lat and lon' });
+    }
+    // About 10 m precision, so a pin nudged slightly reuses the answer.
+    const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+    if (reverseCache.has(key)) return void res.json({ label: reverseCache.get(key) });
+
+    const ask = async (url: string) => {
+      const upstream = await fetchPlaces(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(4000) });
+      if (!upstream.ok) throw new Error(`reverse ${upstream.status}`);
+      return upstream.json();
+    };
+    let label: string | null = null;
+    try {
+      const data = (await ask(`https://photon.komoot.io/reverse?${new URLSearchParams({ lat: String(lat), lon: String(lon), lang: 'en' })}`)) as { features?: Feature[] };
+      label = toPlace(data.features?.[0] ?? {})?.label ?? null;
+    } catch {
+      try {
+        const data = (await ask(`https://nominatim.openstreetmap.org/reverse?${new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', 'accept-language': 'en' })}`)) as { display_name?: string };
+        label = data.display_name ?? null;
+      } catch {
+        return void res.json({ label: null }); // not cached: the service may be back in a moment
+      }
+    }
+    if (reverseCache.size >= CACHE_MAX) reverseCache.delete(reverseCache.keys().next().value!);
+    reverseCache.set(key, label);
+    res.json({ label });
+  });
+
   return router;
 }
