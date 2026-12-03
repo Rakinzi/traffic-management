@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       // 'prompt': a new version waits until the person taps Update (see src/pwa.ts), so a reload never wipes a form half filled in.
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Fleet Logbook',
         short_name: 'Logbook',
