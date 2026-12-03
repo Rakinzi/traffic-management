@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { mockApi } from '@/test/mockApi'
@@ -151,5 +151,68 @@ describe('MyTrips detail', () => {
     expect(screen.getByRole('link', { name: 'Details for Hilux' })).toHaveAttribute('href', '/vehicles/c1')
     await userEvent.click(screen.getByRole('button', { name: 'Record journey in Fielder' }))
     expect(await screen.findByText('TRIP FORM')).toBeInTheDocument()
+  })
+})
+
+describe('MyTrips report', () => {
+  const empty = () => ({ status: 200, body: { items: [], total: 0, page: 1, pageSize: 20, totalMileage: 0 } })
+
+  it('downloads a PDF of the chosen range, with a spinner while it is made', async () => {
+    const calls = mockApi({ 'GET /api/trips/mine': empty, 'GET /api/trips/mine.pdf': () => ({ status: 200, body: {} }) })
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() }))
+    const clicked: string[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this.download)
+    })
+    wrap(<MyTrips />, '/trips')
+    fireEvent.change(await screen.findByLabelText('From'), { target: { value: '2026-11-01' } })
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-30' } })
+    await userEvent.click(screen.getByRole('button', { name: /download pdf/i }))
+    await vi.waitFor(() => expect(clicked).toHaveLength(1))
+    const call = calls.find((c) => c.path === '/api/trips/mine.pdf')!
+    expect(call.search.get('from')).toBe('2026-11-01')
+    expect(call.search.get('to')).toBe('2026-11-30')
+  })
+
+  it('refuses a backwards range without calling the server', async () => {
+    const calls = mockApi({ 'GET /api/trips/mine': empty })
+    wrap(<MyTrips />, '/trips')
+    fireEvent.change(await screen.findByLabelText('From'), { target: { value: '2026-12-31' } })
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-01' } })
+    await userEvent.click(screen.getByRole('button', { name: /download pdf/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/start date must not be after/i)
+    expect(calls.some((c) => c.path === '/api/trips/mine.pdf')).toBe(false)
+  })
+})
+
+describe('MyTrips car filter', () => {
+  const page = () => ({ status: 200, body: { items: [], total: 0, page: 1, pageSize: 20, totalMileage: 0 } })
+  const cars = () => ({
+    status: 200,
+    body: [
+      { _id: 'c1', name: 'Allex', plate: 'AAA1', isActive: true },
+      { _id: 'c2', name: 'Old Hilux', plate: 'BBB2', isActive: false },
+    ],
+  })
+
+  it('offers the cars the driver has used and reloads the list for the chosen one', async () => {
+    const calls = mockApi({ 'GET /api/trips/mine': page, 'GET /api/trips/mine/cars': cars })
+    wrap(<MyTrips />, '/trips')
+    const select = await screen.findByLabelText('Car')
+    expect(await screen.findByRole('option', { name: 'Old Hilux BBB2 (inactive)' })).toBeInTheDocument()
+    await userEvent.selectOptions(select, 'c2')
+    await vi.waitFor(() => expect(calls.filter((c) => c.path === '/api/trips/mine').some((c) => c.search.get('carId') === 'c2')).toBe(true))
+    expect(await screen.findByText('You have no trips in that car.')).toBeInTheDocument()
+  })
+
+  it('sends the chosen car with the PDF download too', async () => {
+    const calls = mockApi({ 'GET /api/trips/mine': page, 'GET /api/trips/mine/cars': cars, 'GET /api/trips/mine.pdf': () => ({ status: 200, body: {} }) })
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    wrap(<MyTrips />, '/trips')
+    await screen.findByRole('option', { name: 'Allex AAA1' })
+    await userEvent.selectOptions(screen.getByLabelText('Car'), 'c1')
+    await userEvent.click(screen.getByRole('button', { name: /download pdf/i }))
+    await vi.waitFor(() => expect(calls.find((c) => c.path === '/api/trips/mine.pdf')?.search.get('carId')).toBe('c1'))
   })
 })

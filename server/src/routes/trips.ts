@@ -5,6 +5,8 @@ import { HttpError } from '../errors.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Car } from '../models/car.js';
 import { Trip } from '../models/trip.js';
+import { User } from '../models/user.js';
+import { renderMyTripsPdf } from '../services/myTripsPdf.js';
 import { escapeRegex, paginated, parseListQuery } from '../services/pagination.js';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm');
@@ -26,6 +28,20 @@ const createSchema = z.object({
   endMileage: odometer,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
+
+/** Optional ?carId= filter. A malformed id is a 422, not an empty list. */
+function carFilter(query: unknown): { carId?: mongoose.Types.ObjectId } {
+  const raw = (query as { carId?: unknown }).carId;
+  if (raw === undefined || raw === '') return {};
+  if (typeof raw !== 'string' || !mongoose.isValidObjectId(raw)) throw new HttpError(422, 'Invalid car');
+  return { carId: new mongoose.Types.ObjectId(raw) };
+}
+
+/** The cars that appear in the matching trips, for the filter dropdown (inactive cars included). */
+async function carsWithTrips(match: Record<string, unknown>) {
+  const ids = await Trip.distinct('carId', match);
+  return Car.find({ _id: { $in: ids } }, 'name plate isActive').sort({ name: 1 }).lean();
+}
 
 export function tripsRouter(): Router {
   const router = Router();
@@ -79,7 +95,7 @@ export function tripsRouter(): Router {
 
   router.get('/', requireRole('admin'), async (req, res) => {
     const { page, pageSize, q } = parseListQuery(req.query);
-    const filter = q ? { destination: { $regex: escapeRegex(q), $options: 'i' } } : {};
+    const filter = { ...carFilter(req.query), ...(q ? { destination: { $regex: escapeRegex(q), $options: 'i' } } : {}) };
     const [items, total, sums] = await Promise.all([
       Trip.find(filter)
         .sort({ date: -1, _id: -1 })
@@ -99,25 +115,74 @@ export function tripsRouter(): Router {
     res.json({ ...paginated(shaped, total, page, pageSize), totalMileage: sums[0]?.distance ?? 0 });
   });
 
+  router.get('/cars', requireRole('admin'), async (_req, res) => {
+    res.json(await carsWithTrips({}));
+  });
+
+  router.get('/mine/cars', async (req, res) => {
+    res.json(await carsWithTrips({ driverId: new mongoose.Types.ObjectId(req.user!.id) }));
+  });
+
   router.get('/mine', async (req, res) => {
     const { page, pageSize } = parseListQuery(req.query);
     const driverId = new mongoose.Types.ObjectId(req.user!.id);
+    const mine = { driverId, ...carFilter(req.query) };
     const [items, total, sums] = await Promise.all([
-      Trip.find({ driverId })
+      Trip.find(mine)
         .sort({ date: -1, _id: -1 })
         .skip((page - 1) * pageSize)
         .limit(pageSize)
         .populate({ path: 'carId', select: 'name plate isActive' })
         .populate({ path: 'clientId', select: 'name' })
         .lean(),
-      Trip.countDocuments({ driverId }),
+      Trip.countDocuments(mine),
       Trip.aggregate([
-        { $match: { driverId } },
+        { $match: mine },
         { $group: { _id: null, distance: { $sum: { $subtract: ['$endMileage', '$startMileage'] } } } },
       ]),
     ]);
     const shaped = items.map(({ carId, clientId, ...t }) => ({ ...t, car: carId, client: clientId }));
     res.json({ ...paginated(shaped, total, page, pageSize), totalMileage: sums[0]?.distance ?? 0 });
+  });
+
+  // A driver's own trips in a date range, as a PDF. Always scoped to the caller; there is no driver parameter.
+  router.get('/mine.pdf', async (req, res) => {
+    const parsed = z
+      .object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
+      .safeParse(req.query);
+    if (!parsed.success) throw new HttpError(422, 'Provide from and to (YYYY-MM-DD)');
+    const { from, to } = parsed.data;
+    const start = new Date(`${from}T00:00:00.000Z`);
+    const end = new Date(`${to}T00:00:00.000Z`);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) throw new HttpError(422, 'Invalid date');
+    if (start > end) throw new HttpError(422, 'The start date must not be after the end date');
+    if ((end.getTime() - start.getTime()) / 86_400_000 + 1 > 366) throw new HttpError(422, 'Date range cannot exceed 366 days');
+
+    const driverId = new mongoose.Types.ObjectId(req.user!.id);
+    const [trips, me] = await Promise.all([
+      Trip.find({ driverId, ...carFilter(req.query), date: { $gte: start, $lt: new Date(end.getTime() + 86_400_000) } })
+        .sort({ date: -1, _id: -1 })
+        .populate({ path: 'carId', select: 'name plate' })
+        .lean(),
+      User.findById(driverId, 'name').lean(),
+    ]);
+    const pdf = await renderMyTripsPdf({
+      rows: trips.map((t) => {
+        const car = t.carId as unknown as { name?: string; plate?: string } | null;
+        return { date: t.date, car: car?.name ?? 'Unknown car', plate: car?.plate ?? '', destination: t.destination, distance: t.endMileage - t.startMileage };
+      }),
+      from,
+      to,
+      driver: me?.name ?? 'Driver',
+      generatedAt: new Date(),
+    });
+    res
+      .set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="my-trips-${from}-to-${to}.pdf"`,
+        'Cache-Control': 'no-store',
+      })
+      .send(pdf);
   });
 
   return router;

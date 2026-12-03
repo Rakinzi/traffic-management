@@ -5,6 +5,7 @@ import type { Car } from '@/components/admin/CarFormDialog'
 import { ClientPicker, type ClientOption } from '@/components/ClientPicker'
 import { DestinationInput, type Place } from '@/components/DestinationInput'
 import { DestinationMap } from '@/components/DestinationMap'
+import { CarPhoto } from '@/components/CarPhoto'
 import { LoadingButton } from '@/components/LoadingButton'
 import { NavButton } from '@/components/NavButton'
 import { PageHeader } from '@/components/PageHeader'
@@ -138,9 +139,12 @@ export default function NewTrip() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-3xl space-y-6">
-      <PageHeader title="Record a journey">
-        You are using <span className="font-medium text-foreground">{car.name}</span> <span className="font-mono">{car.plate}</span>
-      </PageHeader>
+      <div className="flex items-center gap-4">
+        <CarPhoto car={car} showPlate className="h-20 w-28 shrink-0 overflow-hidden rounded-lg object-cover" />
+        <PageHeader title="Record a journey">
+          You are using <span className="font-medium text-foreground">{car.name}</span> <span className="font-mono">{car.plate}</span>
+        </PageHeader>
+      </div>
 
       <ClientPicker value={client} onChange={setClient} />
 

@@ -38,6 +38,12 @@ describe('NewTrip', () => {
     expect(screen.getByText(/Toyota Allex/)).toBeInTheDocument()
   })
 
+  it('shows the car photo, or its plate when it has none', async () => {
+    mockApi({ 'GET /api/cars/available': () => ({ status: 200, body: { items: [{ ...car, imageVersion: 3 }], total: 1, page: 1, pageSize: 100 } }) })
+    renderTrip()
+    expect(await screen.findByAltText('Photo of Toyota Allex')).toHaveAttribute('src', '/api/cars/c1/image?v=3')
+  })
+
   it('posts the trip; the button spins and a second click does not post twice', async () => {
     let release!: () => void
     const gate = new Promise<void>((r) => (release = r))
