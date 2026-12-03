@@ -32,7 +32,7 @@ export function DateField({ id, label, value, onChange }: { id: string; label: s
         />
         <div
           aria-hidden="true"
-          className="flex h-11 w-full min-w-44 items-center justify-between gap-3 rounded-lg border bg-card px-3 text-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+          className="flex h-11 w-full sm:min-w-44 items-center justify-between gap-3 rounded-lg border bg-card px-3 text-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
         >
           {value ? formatDay(`${value}T00:00:00Z`) : 'Choose a date'}
           <Calendar className="size-4 text-muted-foreground" />

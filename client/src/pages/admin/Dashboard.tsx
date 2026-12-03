@@ -1,5 +1,20 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowRight, Calendar, Car, Check, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Power, PowerOff, Route, Users, type LucideIcon } from 'lucide-react'
+import {
+  ArrowRight,
+  Calendar,
+  Car,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  MapPin,
+  Plus,
+  Power,
+  PowerOff,
+  Route,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart } from '@/components/BarChart'
@@ -7,11 +22,13 @@ import { LoadingButton } from '@/components/LoadingButton'
 import { NavButton } from '@/components/NavButton'
 import { PageHeader } from '@/components/PageHeader'
 import { Panel } from '@/components/Panel'
+import { PlateChip } from '@/components/PlateChip'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { dayBars, monthBars, type DayPoint, type MonthPoint } from '@/lib/series'
-import { changeLabel, dateTime, formatDay, MONTHS } from '@/lib/format'
+import { changeLabel, dateTime, formatDay, MONTHS, shortDate } from '@/lib/format'
+import { usePhone } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 interface TripRow {
@@ -43,7 +60,20 @@ interface AdminDashboard {
   }[]
 }
 
-const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const LONG_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
 const thisPeriod = () => new Date().toISOString().slice(0, 7)
 /** "2026-12" moved by a number of months. */
 const shift = (period: string, by: number) => {
@@ -69,35 +99,68 @@ function MonthSwitcher({ period, onChange }: { period: string; onChange: (p: str
         <Calendar className="size-4 text-muted-foreground" aria-hidden="true" />
         {monthLabel(period)}
       </span>
-      <Button variant="ghost" size="icon" className="size-9" aria-label="Next month" disabled={atLatest} onClick={() => onChange(shift(period, 1))}>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-9"
+        aria-label="Next month"
+        disabled={atLatest}
+        onClick={() => onChange(shift(period, 1))}
+      >
         <ChevronRight />
       </Button>
     </div>
   )
 }
 
-function StatCard({ label, value, unit, icon: Icon, children }: { label: string; value: string; unit?: string; icon: LucideIcon; children: ReactNode }) {
+function StatCard({
+  label,
+  value,
+  unit,
+  icon: Icon,
+  children,
+}: {
+  label: string
+  value: string
+  unit?: string
+  icon: LucideIcon
+  children: ReactNode
+}) {
   return (
-    <dl className="flex flex-col rounded-xl border bg-card p-5">
+    <dl className="flex flex-col rounded-xl border bg-card p-5 max-md:rounded-none max-md:border-0 max-md:border-b max-md:bg-transparent max-md:px-0 max-md:py-4 max-md:odd:border-r max-md:odd:pr-5 max-md:even:pl-5">
       <div className="flex items-start justify-between gap-3">
         <dt className="text-sm text-muted-foreground">{label}</dt>
-        <span className="grid size-9 place-items-center rounded-lg bg-muted text-muted-foreground" aria-hidden="true">
+        <span className="grid size-9 place-items-center rounded-lg bg-muted text-muted-foreground max-md:hidden" aria-hidden="true">
           <Icon className="size-4" />
         </span>
       </div>
-      <dd className="mt-3 flex items-baseline gap-1.5 text-3xl font-semibold tabular-nums">
+      <dd className="mt-3 flex items-baseline gap-1.5 text-3xl font-semibold tabular-nums max-md:mt-2 max-md:text-4xl">
         {value}
         {unit && <span className="text-base font-normal text-muted-foreground">{unit}</span>}
       </dd>
-      <dd className="mt-4 border-t pt-3 text-sm text-muted-foreground">{children}</dd>
+      <dd className="mt-4 border-t pt-3 text-sm text-muted-foreground max-md:mt-1 max-md:border-0 max-md:pt-0">{children}</dd>
     </dl>
   )
 }
 
 function SetupCard({ setup, counts }: { setup: AdminDashboard['setup']; counts: { cars: number; drivers: number } }) {
   const steps = [
-    { done: setup.cars, title: 'Add your cars', text: 'Register each vehicle in service.', done_text: `${counts.cars} in the fleet`, to: '/admin/cars?add=1', cta: 'Add car' },
-    { done: setup.drivers, title: 'Add drivers', text: 'Give drivers access to record trips.', done_text: `${counts.drivers} with access`, to: '/admin/drivers?add=1', cta: 'Add driver' },
+    {
+      done: setup.cars,
+      title: 'Add your cars',
+      text: 'Register each vehicle in service.',
+      done_text: `${counts.cars} in the fleet`,
+      to: '/admin/cars?add=1',
+      cta: 'Add car',
+    },
+    {
+      done: setup.drivers,
+      title: 'Add drivers',
+      text: 'Give drivers access to record trips.',
+      done_text: `${counts.drivers} with access`,
+      to: '/admin/drivers?add=1',
+      cta: 'Add driver',
+    },
     {
       done: setup.trips,
       title: 'First trip recorded',
@@ -108,12 +171,24 @@ function SetupCard({ setup, counts }: { setup: AdminDashboard['setup']; counts: 
   ]
   const done = steps.filter((s) => s.done).length
   return (
-    <section aria-label="Set up your fleet" className="grid gap-5 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center lg:gap-8">
+    <section
+      aria-label="Set up your fleet"
+      className="grid gap-5 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center lg:gap-8"
+    >
       <div>
         <h2 className="text-lg font-semibold">Set up your fleet</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Add cars and drivers to start recording journeys. Stats and charts fill in automatically.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Add cars and drivers to start recording journeys. Stats and charts fill in automatically.
+        </p>
         <div className="mt-4 flex items-center gap-3">
-          <div role="progressbar" aria-valuemin={0} aria-valuemax={3} aria-valuenow={done} aria-label="Setup progress" className="h-1.5 flex-1 rounded-full bg-muted">
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={3}
+            aria-valuenow={done}
+            aria-label="Setup progress"
+            className="h-1.5 flex-1 rounded-full bg-muted"
+          >
             <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(done / 3) * 100}%` }} />
           </div>
           <span className="text-sm text-muted-foreground">{done} of 3 done</span>
@@ -123,7 +198,10 @@ function SetupCard({ setup, counts }: { setup: AdminDashboard['setup']; counts: 
         {steps.map((s, i) => (
           <li key={s.title} className="flex gap-3 rounded-lg border p-4">
             <span
-              className={cn('grid size-6 shrink-0 place-items-center rounded-full border text-xs', s.done ? 'border-transparent bg-primary text-primary-foreground' : 'border-dashed text-muted-foreground')}
+              className={cn(
+                'grid size-6 shrink-0 place-items-center rounded-full border text-xs',
+                s.done ? 'border-transparent bg-primary text-primary-foreground' : 'border-dashed text-muted-foreground',
+              )}
             >
               {s.done ? <Check className="size-3.5" aria-label="Done" /> : i + 1}
             </span>
@@ -132,7 +210,10 @@ function SetupCard({ setup, counts }: { setup: AdminDashboard['setup']; counts: 
               <p className="mt-0.5 text-muted-foreground">{s.done ? s.done_text : s.text}</p>
               {!s.done &&
                 (s.to ? (
-                  <Link to={s.to} className="mt-2 inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
+                  <Link
+                    to={s.to}
+                    className="mt-2 inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+                  >
                     {s.cta} <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 ) : (
@@ -169,6 +250,7 @@ export default function Dashboard() {
     placeholderData: keepPreviousData,
   })
 
+  const phone = usePhone()
   const total = data?.daily.reduce((s, d) => s + d.distance, 0) ?? 0
   const setupDone = !!data && data.setup.cars && data.setup.drivers && data.setup.trips
 
@@ -179,12 +261,14 @@ export default function Dashboard() {
         actions={
           <>
             <MonthSwitcher period={period} onChange={(p) => setPicked(p === thisPeriod() ? null : p)} />
-            <NavButton to="/admin/drivers?add=1" variant="outline" size="lg">
-              <Plus /> Add driver
-            </NavButton>
-            <NavButton to="/admin/cars?add=1" size="lg">
-              <Plus /> Add car
-            </NavButton>
+            <span className="hidden items-center gap-2 md:flex">
+              <NavButton to="/admin/drivers?add=1" variant="outline" size="lg">
+                <Plus /> Add driver
+              </NavButton>
+              <NavButton to="/admin/cars?add=1" size="lg">
+                <Plus /> Add car
+              </NavButton>
+            </span>
           </>
         }
       >
@@ -210,23 +294,41 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className={cn('space-y-6 transition-opacity', isFetching && 'opacity-60')} aria-busy={isFetching}>
-          {!setupDone && <SetupCard setup={data.setup} counts={{ cars: data.cars.active + data.cars.inactive, drivers: data.drivers.active + data.drivers.inactive }} />}
+          {!setupDone && (
+            <SetupCard
+              setup={data.setup}
+              counts={{ cars: data.cars.active + data.cars.inactive, drivers: data.drivers.active + data.drivers.inactive }}
+            />
+          )}
 
-          <section aria-label="Fleet summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section
+            aria-label="Fleet summary"
+            className="grid grid-cols-2 gap-4 max-md:gap-0 max-md:border-t-2 max-md:border-foreground xl:grid-cols-4"
+          >
             <StatCard label="Cars in service" value={String(data.cars.active)} icon={Car}>
-              <Link to="/admin/cars" aria-label={`${data.cars.inactive} inactive cars`} className="flex items-center gap-2 underline-offset-4 hover:underline">
+              <Link
+                to="/admin/cars"
+                aria-label={`${data.cars.inactive} inactive cars`}
+                className="flex items-center gap-2 underline-offset-4 hover:underline"
+              >
                 <span className="size-2 rounded-full bg-muted-foreground/40" aria-hidden="true" />
                 {data.cars.inactive} inactive
               </Link>
             </StatCard>
             <StatCard label="Active drivers" value={String(data.drivers.active)} icon={Users}>
-              <Link to="/admin/drivers" aria-label={`${data.drivers.inactive} inactive drivers`} className="flex items-center gap-2 underline-offset-4 hover:underline">
+              <Link
+                to="/admin/drivers"
+                aria-label={`${data.drivers.inactive} inactive drivers`}
+                className="flex items-center gap-2 underline-offset-4 hover:underline"
+              >
                 <span className="size-2 rounded-full bg-muted-foreground/40" aria-hidden="true" />
                 {data.drivers.inactive} inactive
               </Link>
             </StatCard>
             <StatCard label="Distance this month" value={num(data.month.distance)} unit="km" icon={MapPin}>
-              {data.month.trips === 0 && data.month.previousDistance === 0 ? 'No trips yet' : changeLabel(data.month.distance, data.month.previousDistance)}
+              {data.month.trips === 0 && data.month.previousDistance === 0
+                ? 'No trips yet'
+                : changeLabel(data.month.distance, data.month.previousDistance)}
             </StatCard>
             <StatCard label="Trips this month" value={String(data.month.trips)} icon={Route}>
               {data.month.trips === 1 ? 'Journey recorded' : 'Journeys recorded'}
@@ -237,7 +339,11 @@ export default function Dashboard() {
             <Panel
               title="Distance by day"
               subtitle={`Kilometres driven, ${monthLabel(period)}`}
-              action={<span className="rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums">{num(total)} km total</span>}
+              action={
+                <span className="rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums max-md:border-0 max-md:px-0 max-md:text-sm max-md:font-normal max-md:text-muted-foreground">
+                  {num(total)} km {phone ? 'this month' : 'total'}
+                </span>
+              }
             >
               <BarChart
                 title={`Distance by day, ${monthLabel(period)}`}
@@ -248,7 +354,10 @@ export default function Dashboard() {
                 className="pt-2"
               />
             </Panel>
-            <Panel title="Last 6 months" subtitle={`Monthly distance, ${monthLabel(data.monthly[0].month, 'short')} to ${monthLabel(data.monthly[data.monthly.length - 1].month, 'short')}`}>
+            <Panel
+              title="Last 6 months"
+              subtitle={`Monthly distance, ${monthLabel(data.monthly[0].month, 'short')} to ${monthLabel(data.monthly[data.monthly.length - 1].month, 'short')}`}
+            >
               <BarChart
                 title="Distance by month"
                 bars={monthBars(data.monthly)}
@@ -265,7 +374,10 @@ export default function Dashboard() {
               title="Recent trips"
               subtitle="Latest journeys recorded by drivers"
               action={
-                <Link to="/admin/trips" className="flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
+                <Link
+                  to="/admin/trips"
+                  className="flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
                   View all trips <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               }
@@ -285,6 +397,23 @@ export default function Dashboard() {
                     </NavButton>
                   )}
                 </div>
+              ) : phone ? (
+                <ul className="divide-y">
+                  {data.recentTrips.map((t) => (
+                    <li key={t.id} className="space-y-2 py-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <PlateChip plate={t.car.plate} spaced className="px-3 py-1 text-base" />
+                        <span className="text-lg font-medium tabular-nums">
+                          {num(t.distance)} <span className="text-sm font-normal text-muted-foreground">km</span>
+                        </span>
+                      </div>
+                      <p className="text-lg font-semibold">{t.destination}</p>
+                      <p className="text-muted-foreground">
+                        {t.driver.name}, {t.car.name}, {shortDate(t.date)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <table className="w-full text-sm">
                   <thead className="hidden bg-muted/50 text-left text-muted-foreground md:table-header-group">
@@ -304,7 +433,9 @@ export default function Dashboard() {
                           {t.car.name} <span className="font-mono text-xs">{t.car.plate}</span>
                         </td>
                         <td className="order-3 col-span-2 truncate md:table-cell md:max-w-56 md:px-3 md:py-3">{t.destination}</td>
-                        <td className="order-5 text-right text-muted-foreground md:table-cell md:px-3 md:py-3 md:text-left">{formatDay(t.date)}</td>
+                        <td className="order-5 text-right text-muted-foreground md:table-cell md:px-3 md:py-3 md:text-left">
+                          {formatDay(t.date)}
+                        </td>
                         <td className="order-2 text-right font-mono tabular-nums md:table-cell md:px-3 md:py-3">{num(t.distance)} km</td>
                       </tr>
                     ))}
@@ -319,6 +450,18 @@ export default function Dashboard() {
                   <Empty icon={Car} title="No cars driven yet" dashed>
                     Rankings show once trips are logged.
                   </Empty>
+                ) : phone ? (
+                  <ul className="divide-y">
+                    {data.topCars.map((c) => (
+                      <li key={c.id} className="flex items-center gap-3 py-4">
+                        <PlateChip plate={c.plate} spaced className="px-3 py-1 text-base" />
+                        <span className="min-w-0 flex-1 truncate text-lg font-semibold">{c.name}</span>
+                        <span className="shrink-0 text-lg font-medium tabular-nums">
+                          {num(c.distance)} <span className="text-sm font-normal text-muted-foreground">km</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
                   <ol className="space-y-3 pt-1">
                     {data.topCars.map((c, i) => (
@@ -326,7 +469,11 @@ export default function Dashboard() {
                         <div className="flex items-baseline justify-between gap-3">
                           <p className="min-w-0 truncate text-sm font-medium">
                             {c.name}
-                            {!c.isActive && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Inactive</span>}
+                            {!c.isActive && (
+                              <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                                Inactive
+                              </span>
+                            )}
                           </p>
                           <p className="shrink-0 font-mono text-sm tabular-nums">{num(c.distance)} km</p>
                         </div>

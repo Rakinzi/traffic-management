@@ -130,6 +130,49 @@ export default function Drivers() {
         columns={columns}
         rowKey={(d) => d._id}
         searchPlaceholder="Search name, username or email"
+        rowName={(d) => d.name}
+        rowMenu={(d) => [
+          { label: 'Edit', onSelect: () => setEditTarget(d) },
+          { label: 'Reset password', onSelect: () => setResetTarget(d) },
+          { label: 'History', onSelect: () => setHistoryTarget(d) },
+          ...(d._id !== me?.id
+            ? [{ label: d.isActive ? 'Deactivate' : 'Reactivate', danger: d.isActive, onSelect: () => setStatusTarget(d) }]
+            : []),
+          ...(d._id !== me?.id ? [{ label: 'Delete', danger: true, onSelect: () => setDeleteTarget(d) }] : []),
+        ]}
+        phoneRow={(d) => (
+          <div className="flex items-center gap-3">
+            <span
+              className="grid size-11 shrink-0 place-items-center rounded-full border bg-muted text-sm font-semibold"
+              aria-hidden="true"
+            >
+              {initials(d.name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 text-lg font-semibold">
+                <span className="truncate">{d.name}</span>
+                {!d.isActive && (
+                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Inactive</span>
+                )}
+              </p>
+              <p className="truncate text-muted-foreground">{d.username}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p>
+                {d.tripCount ? (
+                  <>
+                    {d.tripCount} {d.tripCount === 1 ? 'trip' : 'trips'},{' '}
+                    <span className="font-semibold">{(d.totalKm ?? 0).toLocaleString()}</span>{' '}
+                    <span className="text-muted-foreground">km</span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">No trips</span>
+                )}
+              </p>
+              <p className="text-muted-foreground">{d.role === 'admin' ? 'Administrator' : 'Driver'}</p>
+            </div>
+          </div>
+        )}
         actions={(d) => (
           <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-1 text-sm font-medium">
             <TextAction label={`Edit ${d.name}`} onClick={() => setEditTarget(d)}>

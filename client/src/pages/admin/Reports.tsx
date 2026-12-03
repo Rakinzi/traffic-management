@@ -90,10 +90,10 @@ export default function Reports() {
         Deactivated cars and drivers are included and marked Inactive, so past totals stay complete.
       </PageHeader>
 
-      <div className="flex flex-wrap items-end gap-x-5 gap-y-4 border-b pb-8">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4 border-b pb-8 sm:flex sm:flex-wrap sm:items-end sm:gap-x-5">
         <DateField id="from" label="From" value={from} onChange={setFrom} />
         <DateField id="to" label="To" value={to} onChange={setTo} />
-        <div className="space-y-1.5">
+        <div className="col-span-2 space-y-1.5 sm:col-span-1">
           <span className="text-sm text-muted-foreground">Group by</span>
           <div className="flex h-11 rounded-lg border bg-card p-0.5" role="group" aria-label="Group by">
             {(['driver', 'car'] as const).map((g) => (
@@ -103,7 +103,7 @@ export default function Reports() {
                 aria-pressed={groupBy === g}
                 onClick={() => setGroupBy(g)}
                 className={cn(
-                  'rounded-md px-5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                  'rounded-md px-5 max-sm:flex-1 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                   groupBy === g ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -112,7 +112,7 @@ export default function Reports() {
             ))}
           </div>
         </div>
-        <LoadingButton size="lg" className="h-11 px-5" loading={running} onClick={run}>
+        <LoadingButton size="lg" className="col-span-2 h-11 px-5 max-sm:w-full sm:col-span-1" loading={running} onClick={run}>
           Run report
         </LoadingButton>
       </div>
@@ -131,7 +131,7 @@ export default function Reports() {
         <p className="text-muted-foreground">No trips in that range.</p>
       ) : (
         <section aria-label="Report results" className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
             <div>
               <h2 className="font-semibold">
                 {ran ? rangeLabel(ran.from, ran.to) : ''}, by {noun}

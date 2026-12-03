@@ -4,6 +4,14 @@ import { useAuth } from '@/auth/AuthProvider'
 import logo from '@/assets/dicom-logo-transparent.png'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -79,7 +87,9 @@ export function AppShell() {
           {groups.map((g, gi) => (
             <div key={g.heading ?? gi} className="flex flex-col gap-1">
               {g.heading && (
-                <p className="hidden px-3 pb-1 pt-4 text-xs font-medium uppercase tracking-wider text-muted-foreground/80 lg:block">{g.heading}</p>
+                <p className="hidden px-3 pb-1 pt-4 text-xs font-medium uppercase tracking-wider text-muted-foreground/80 lg:block">
+                  {g.heading}
+                </p>
               )}
               {g.items.map(({ to, label, icon: Icon, end }) => (
                 <NavLink
@@ -102,7 +112,10 @@ export function AppShell() {
         </nav>
         <div className="flex flex-col items-center gap-2 border-t p-2 lg:items-stretch lg:p-4">
           <div className="hidden items-center gap-3 pb-1 lg:flex">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-sm font-semibold text-background" aria-hidden="true">
+            <span
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-sm font-semibold text-background"
+              aria-hidden="true"
+            >
               {initials(user.name)}
             </span>
             <div className="min-w-0">
@@ -130,9 +143,31 @@ export function AppShell() {
         </div>
         <div className="flex items-center">
           {themeToggle}
-          <LoadingButton variant="ghost" size="icon" className="size-11" aria-label="Sign out" onClick={signOut}>
-            <LogOut aria-hidden="true" />
-          </LoadingButton>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={`Account menu for ${user.name}`}
+                  className="ml-1 grid size-11 place-items-center rounded-full bg-foreground text-sm font-semibold text-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              }
+            >
+              {initials(user.name)}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="space-y-0.5 px-3 py-2">
+                <span className="block text-sm font-medium text-foreground">{user.name}</span>
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {user.role === 'admin' ? 'Administrator' : 'Driver'}
+                </span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="min-h-11 px-3 text-base" onClick={signOut}>
+                <LogOut aria-hidden="true" /> Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 

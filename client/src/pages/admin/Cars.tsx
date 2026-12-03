@@ -137,6 +137,31 @@ export default function Cars() {
         sortedBy="Sorted by name, A to Z"
         onCounts={setCounts}
         actions={rowActions}
+        rowName={(c) => c.name}
+        rowMenu={(c) => [
+          { label: 'Edit', onSelect: () => setFormTarget(c) },
+          { label: 'History', onSelect: () => setHistoryTarget(c) },
+          { label: c.isActive ? 'Deactivate' : 'Reactivate', danger: c.isActive, onSelect: () => setStatusTarget(c) },
+        ]}
+        phoneRow={(c) => (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-2">
+              <PlateChip plate={c.plate} spaced className="px-3 py-1 text-base" />
+              <Link to={`/admin/cars/${c._id}`} className="block truncate text-lg font-semibold">
+                {c.name}
+                {!c.isActive && (
+                  <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Inactive</span>
+                )}
+              </Link>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-lg font-medium tabular-nums">
+                {c.currentMileage.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">km</span>
+              </p>
+              <p className="text-muted-foreground">{c.lastTripAt ? formatDay(c.lastTripAt) : 'Never driven'}</p>
+            </div>
+          </div>
+        )}
         renderCard={(c) => <AdminCarCard car={c} actions={rowActions(c)} />}
       />
 

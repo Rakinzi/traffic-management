@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { LayoutGrid, List, Search } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { LoadingButton } from '@/components/LoadingButton'
+import { RowMenu, type MenuAction } from '@/components/admin/RowMenu'
 import { TableSkeleton } from '@/components/TableSkeleton'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
@@ -39,6 +40,12 @@ interface Props<T> {
   actions?: (row: T) => ReactNode
   searchPlaceholder?: string
   toolbar?: ReactNode
+  /** A phone row's content. With it, phones show a plain list with a ⋯ menu built from rowMenu instead of cards. */
+  phoneRow?: (row: T) => ReactNode
+  /** The row's actions as menu items, for the ⋯ menu on a phone. */
+  rowMenu?: (row: T) => MenuAction[]
+  /** The row's name, for the menu button's label. */
+  rowName?: (row: T) => string
   /** What the rows are called, for the "Showing 11 of 11 cars" footer. */
   noun?: string
   /** Shown at the right of the footer, e.g. "Sorted by name, A to Z". */
@@ -79,6 +86,9 @@ export function EntityTable<T>({
   noun = 'rows',
   sortedBy,
   variant = 'panel',
+  phoneRow,
+  rowMenu,
+  rowName,
   onCounts,
 }: Props<T>) {
   const [page, setPage] = useState(1)
@@ -95,8 +105,9 @@ export function EntityTable<T>({
       /* not remembered */
     }
   }
-  const grid = !!renderCard && view === 'grid'
-  const open = variant === 'open'
+  // On a phone the list is always plain rows (no grid, no outer box), so the grid switch is not offered there.
+  const grid = !!renderCard && view === 'grid' && !phone
+  const open = variant === 'open' || phone
   // Between the toolbar and what follows: a rule in the panel look; the open look already has one under its tabs.
   const sep = open ? '' : 'border-t'
   const searchRef = useRef<HTMLInputElement>(null)
@@ -137,6 +148,21 @@ export function EntityTable<T>({
   }, [counts?.all, counts?.active, counts?.inactive]) // eslint-disable-line react-hooks/exhaustive-deps
   const items = query.data?.items ?? []
   const shown = (page - 1) * PAGE_SIZE + items.length
+
+  const phoneList = phoneRow ? (
+    <ul className={cn('divide-y border-b transition-opacity', query.isFetching && 'opacity-60')}>
+      {items.length === 0 ? (
+        <li className="py-10 text-center text-muted-foreground">Nothing matches these filters.</li>
+      ) : (
+        items.map((row) => (
+          <li key={rowKey(row)} className="flex items-center gap-1 py-4">
+            <div className="min-w-0 flex-1">{phoneRow(row)}</div>
+            {rowMenu && <RowMenu name={rowName ? rowName(row) : 'row'} actions={rowMenu(row)} />}
+          </li>
+        ))
+      )}
+    </ul>
+  ) : null
 
   const phoneCards = (
     <ul className={cn('space-y-3 p-3 transition-opacity', query.isFetching && 'opacity-60')}>
@@ -295,7 +321,7 @@ export function EntityTable<T>({
               ))}
             </div>
           )}
-          {renderCard && (
+          {renderCard && !phone && (
             <div className="ml-auto flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="View">
               {(
                 [
@@ -349,7 +375,7 @@ export function EntityTable<T>({
             </ul>
           )
         ) : (
-          <div className={sep}>{phone ? phoneCards : table}</div>
+          <div className={sep}>{phone ? (phoneList ?? phoneCards) : table}</div>
         )}
 
         {query.data && (
