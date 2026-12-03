@@ -55,3 +55,13 @@ export function dayHeading(iso: string, now: Date = new Date()): string {
   if (days === 1) return `Yesterday, ${date}`
   return `${WEEKDAYS[d.getUTCDay()]}, ${date}`
 }
+
+/** "1 to 3 December 2026", "28 Nov to 3 Dec 2026", or the single day, from two YYYY-MM-DD dates. */
+export function rangeLabel(from: string, to: string): string {
+  const [fy, fm, fd] = from.split('-').map(Number)
+  const [ty, tm, td] = to.split('-').map(Number)
+  if (from === to) return `${td} ${LONG_MONTHS[tm - 1]} ${ty}`
+  if (fy === ty && fm === tm) return `${fd} to ${td} ${LONG_MONTHS[tm - 1]} ${ty}`
+  if (fy === ty) return `${fd} ${MONTHS[fm - 1]} to ${td} ${MONTHS[tm - 1]} ${ty}`
+  return `${fd} ${MONTHS[fm - 1]} ${fy} to ${td} ${MONTHS[tm - 1]} ${ty}`
+}

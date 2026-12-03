@@ -1,17 +1,15 @@
 import { Download } from 'lucide-react'
 import { useState } from 'react'
-import { StatusBadge } from '@/components/admin/StatusBadge'
 import { LoadingButton } from '@/components/LoadingButton'
+import { DateField } from '@/components/DateField'
 import { TableSkeleton } from '@/components/TableSkeleton'
 import { PageHeader } from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Pagination } from '@/components/Pagination'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, ApiError } from '@/lib/api'
 import { downloadFile } from '@/lib/download'
-import { usePhone } from '@/lib/useMediaQuery'
+import { rangeLabel } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 interface Row {
   id: string
@@ -40,7 +38,6 @@ export default function Reports() {
   const [downloading, setDownloading] = useState(false)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const phone = usePhone()
 
   async function run() {
     setError(null)
@@ -78,39 +75,44 @@ export default function Reports() {
   }
 
   const pdfButton = (
-    <LoadingButton variant="outline" loading={downloading} onClick={downloadPdf} className="max-md:w-full">
+    <LoadingButton variant="outline" size="lg" loading={downloading} onClick={downloadPdf} className="max-md:w-full">
       <Download /> Download PDF
     </LoadingButton>
   )
   const shown = rows?.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) ?? []
   const total = rows?.reduce((sum, r) => sum + r.distance, 0) ?? 0
+  const totalTrips = rows?.reduce((sum, r) => sum + r.trips, 0) ?? 0
+  const noun = ranGroupBy === 'car' ? 'car' : 'driver'
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader title="Mileage report">
-        Includes deactivated cars and drivers, marked Inactive, so historical totals stay complete.
+        Deactivated cars and drivers are included and marked Inactive, so past totals stay complete.
       </PageHeader>
 
-      <div className="grid grid-cols-2 items-end gap-3 rounded-lg border bg-card p-4 md:flex md:flex-wrap md:gap-4">
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-4 border-b pb-8">
+        <DateField id="from" label="From" value={from} onChange={setFrom} />
+        <DateField id="to" label="To" value={to} onChange={setTo} />
         <div className="space-y-1.5">
-          <Label htmlFor="from">From</Label>
-          <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="to">To</Label>
-          <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
-        <div className="col-span-2 space-y-1.5 md:col-span-1">
-          <span className="text-sm font-medium">Group by</span>
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 md:flex" role="group" aria-label="Group by">
+          <span className="text-sm text-muted-foreground">Group by</span>
+          <div className="flex h-11 rounded-lg border bg-card p-0.5" role="group" aria-label="Group by">
             {(['driver', 'car'] as const).map((g) => (
-              <Button key={g} size="sm" variant={groupBy === g ? 'default' : 'ghost'} aria-pressed={groupBy === g} onClick={() => setGroupBy(g)}>
+              <button
+                key={g}
+                type="button"
+                aria-pressed={groupBy === g}
+                onClick={() => setGroupBy(g)}
+                className={cn(
+                  'rounded-md px-5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                  groupBy === g ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
                 {g === 'driver' ? 'Driver' : 'Car'}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
-        <LoadingButton className="col-span-2 md:col-span-1" loading={running} onClick={run}>
+        <LoadingButton size="lg" className="h-11 px-5" loading={running} onClick={run}>
           Run report
         </LoadingButton>
       </div>
@@ -122,73 +124,69 @@ export default function Reports() {
       )}
 
       {running ? (
-        <TableSkeleton rows={5} cols={4} />
+        <TableSkeleton rows={5} cols={3} />
       ) : rows === null ? (
         <p className="text-muted-foreground">Choose a date range and run the report.</p>
       ) : rows.length === 0 ? (
         <p className="text-muted-foreground">No trips in that range.</p>
-      ) : phone ? (
-        <div className="space-y-3">
-          {pdfButton}
-          <ul className="space-y-3">
-            {shown.map((r) => (
-              <li key={r.id} className="rounded-lg border bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium">{r.name}</p>
-                    <p className="font-mono text-sm text-muted-foreground">{r.plate ?? r.username}</p>
-                  </div>
-                  <StatusBadge active={r.isActive} />
-                </div>
-                <p className="mt-2 flex justify-between font-mono text-sm">
-                  <span>{r.trips} trips</span>
-                  <span>{r.distance.toLocaleString()} km</span>
-                </p>
-              </li>
-            ))}
-          </ul>
-          <p className="flex justify-between rounded-lg bg-muted px-4 py-3 font-medium">
-            <span>Total</span>
-            <span className="font-mono">{total.toLocaleString()} km</span>
-          </p>
-        </div>
       ) : (
-        <div className="space-y-3">
-          <div className="flex justify-end">{pdfButton}</div>
-          <div className="rounded-lg border bg-card">
+        <section aria-label="Report results" className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-semibold">
+                {ran ? rangeLabel(ran.from, ran.to) : ''}, by {noun}
+              </h2>
+              <p className="mt-2 flex flex-wrap items-baseline gap-x-4">
+                <span className="text-5xl font-semibold tabular-nums">
+                  {total.toLocaleString()} <span className="text-xl font-normal text-muted-foreground">km</span>
+                </span>
+                <span className="text-muted-foreground">
+                  {totalTrips} {totalTrips === 1 ? 'trip' : 'trips'} by {rows.length} {noun}
+                  {rows.length === 1 ? '' : 's'}
+                </span>
+              </p>
+            </div>
+            {pdfButton}
+          </div>
+
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>{ranGroupBy === 'car' ? 'Car' : 'Driver'}</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Trips</TableHead>
-                <TableHead className="text-right">Distance</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="h-12 px-2 text-sm font-medium text-muted-foreground">
+                  {ranGroupBy === 'car' ? 'Car' : 'Driver'}
+                </TableHead>
+                <TableHead className="h-12 px-2 text-right text-sm font-medium text-muted-foreground">Trips</TableHead>
+                <TableHead className="h-12 px-2 text-right text-sm font-medium text-muted-foreground">Distance</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {shown.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell>
-                    <span className="font-medium">{r.name}</span>{' '}
-                    <span className="font-mono text-muted-foreground">{r.plate ?? r.username}</span>
+                  <TableCell className="px-2 py-4">
+                    <span className="block font-semibold">
+                      {r.name}
+                      {!r.isActive && (
+                        <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Inactive</span>
+                      )}
+                    </span>
+                    <span className="block text-sm text-muted-foreground">{r.plate ?? r.username}</span>
                   </TableCell>
-                  <TableCell>
-                    <StatusBadge active={r.isActive} />
+                  <TableCell className="px-2 py-4 text-right tabular-nums">{r.trips}</TableCell>
+                  <TableCell className="px-2 py-4 text-right tabular-nums">
+                    <span className="font-medium">{r.distance.toLocaleString()}</span> <span className="text-muted-foreground">km</span>
                   </TableCell>
-                  <TableCell className="text-right font-mono">{r.trips}</TableCell>
-                  <TableCell className="text-right font-mono">{r.distance.toLocaleString()} km</TableCell>
                 </TableRow>
               ))}
-              <TableRow>
-                <TableCell colSpan={3} className="font-medium">
-                  Total
+              <TableRow className="border-t-2 border-foreground hover:bg-transparent">
+                <TableCell className="px-2 py-4 font-semibold">Total</TableCell>
+                <TableCell className="px-2 py-4 text-right font-semibold tabular-nums">{totalTrips}</TableCell>
+                <TableCell className="px-2 py-4 text-right font-semibold tabular-nums">
+                  {total.toLocaleString()} <span className="font-normal text-muted-foreground">km</span>
                 </TableCell>
-                <TableCell className="text-right font-mono font-medium">{total.toLocaleString()} km</TableCell>
               </TableRow>
             </TableBody>
           </Table>
-          </div>
-        </div>
+        </section>
       )}
       {rows && rows.length > PAGE_SIZE && <Pagination page={page} total={rows.length} pageSize={PAGE_SIZE} onPage={setPage} />}
     </div>

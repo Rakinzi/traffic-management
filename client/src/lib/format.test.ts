@@ -1,4 +1,4 @@
-import { changeLabel, dayHeading, formatDay, km, relativeDay, shortDate } from './format'
+import { changeLabel, dayHeading, formatDay, km, rangeLabel, relativeDay, shortDate } from './format'
 
 describe('km', () => {
   it('groups thousands and appends the unit', () => {
@@ -47,5 +47,14 @@ describe('dayHeading', () => {
     expect(dayHeading('2026-12-02T00:00:00.000Z', now)).toBe('Yesterday, 2 December 2026')
     expect(dayHeading('2026-11-26T00:00:00.000Z', now)).toBe('Thursday, 26 November 2026')
     expect(dayHeading('2025-09-12T00:00:00.000Z', now)).toBe('Friday, 12 September 2025')
+  })
+})
+
+describe('rangeLabel', () => {
+  it('writes the shortest clear range', () => {
+    expect(rangeLabel('2026-12-01', '2026-12-03')).toBe('1 to 3 December 2026')
+    expect(rangeLabel('2026-11-28', '2026-12-03')).toBe('28 Nov to 3 Dec 2026')
+    expect(rangeLabel('2025-12-28', '2026-01-03')).toBe('28 Dec 2025 to 3 Jan 2026')
+    expect(rangeLabel('2026-12-03', '2026-12-03')).toBe('3 December 2026')
   })
 })

@@ -151,7 +151,9 @@ describe('Reports paging', () => {
     await screen.findByText('Car 00')
     expect(screen.getByText('Car 19')).toBeInTheDocument()
     expect(screen.queryByText('Car 20')).not.toBeInTheDocument()
-    expect(screen.getByText('450 km')).toBeInTheDocument()
+    const totalRow = screen.getByText('Total').closest('tr')!
+    expect(totalRow).toHaveTextContent('450 km')
+    expect(totalRow).toHaveTextContent('45')
 
     await userEvent.click(screen.getByRole('button', { name: 'Page 3' }))
     expect(await screen.findByText('Car 44')).toBeInTheDocument()
@@ -159,5 +161,28 @@ describe('Reports paging', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /run report/i }))
     expect(await screen.findByText('Car 00')).toBeInTheDocument()
+  })
+})
+
+describe('Reports summary', () => {
+  it('names the range and grouping, and gives the total distance with trips and people', async () => {
+    mockApi({
+      'GET /api/reports/mileage': () => ({ status: 200, body: [{ id: 'd1', name: 'Demo Driver', username: 'demo.driver', isActive: true, trips: 1, distance: 15 }] }),
+    })
+    render(<MemoryRouter><Reports /></MemoryRouter>)
+    setDates('2026-12-01', '2026-12-03')
+    await userEvent.click(screen.getByRole('button', { name: /run report/i }))
+    const results = await screen.findByRole('region', { name: 'Report results' })
+    expect(within(results).getByRole('heading', { name: '1 to 3 December 2026, by driver' })).toBeInTheDocument()
+    expect(results).toHaveTextContent('15 km')
+    expect(results).toHaveTextContent('1 trip by 1 driver')
+    expect(within(results).getByText('demo.driver')).toBeInTheDocument()
+  })
+
+  it('shows dates as "1 Dec 2026" whatever the browser locale', () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>)
+    setDates('2026-12-01', '2026-12-03')
+    expect(screen.getByText('1 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText('3 Dec 2026')).toBeInTheDocument()
   })
 })
