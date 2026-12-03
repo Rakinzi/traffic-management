@@ -55,3 +55,16 @@ describe('addBaseLayer', () => {
     expect(made).toHaveLength(1)
   })
 })
+
+describe('tile referrer', () => {
+  it('asks the browser to send the site origin with every tile, on both hosts, because OpenStreetMap blocks tiles without a Referer', () => {
+    const options: Record<string, unknown>[] = []
+    vi.spyOn(L, 'tileLayer').mockImplementation(((_url: string, o: Record<string, unknown>) => {
+      options.push(o)
+      const api = { addTo: () => api, on: () => api, off: vi.fn() }
+      return api
+    }) as unknown as typeof L.tileLayer)
+    addBaseLayer(fakeMap())
+    expect(options[0].referrerPolicy).toBe('strict-origin-when-cross-origin')
+  })
+})
