@@ -1,4 +1,4 @@
-import { changeLabel, formatDay, km, relativeDay, shortDate } from './format'
+import { changeLabel, dayHeading, formatDay, km, relativeDay, shortDate } from './format'
 
 describe('km', () => {
   it('groups thousands and appends the unit', () => {
@@ -37,5 +37,15 @@ describe('relativeDay', () => {
     expect(relativeDay('2026-12-07T08:00:00.000Z', now)).toBe('3 days ago')
     expect(relativeDay('2026-11-10T08:00:00.000Z', now)).toBe('30 days ago')
     expect(relativeDay('2026-11-01T08:00:00.000Z', now)).toBe('1 Nov 2026')
+  })
+})
+
+describe('dayHeading', () => {
+  const now = new Date('2026-12-03T10:00:00Z')
+  it('says Today and Yesterday, then the weekday, with the month in full', () => {
+    expect(dayHeading('2026-12-03T00:00:00.000Z', now)).toBe('Today, 3 December 2026')
+    expect(dayHeading('2026-12-02T00:00:00.000Z', now)).toBe('Yesterday, 2 December 2026')
+    expect(dayHeading('2026-11-26T00:00:00.000Z', now)).toBe('Thursday, 26 November 2026')
+    expect(dayHeading('2025-09-12T00:00:00.000Z', now)).toBe('Friday, 12 September 2025')
   })
 })

@@ -42,3 +42,16 @@ export const relativeDay = (iso: string, now: Date = new Date()) => {
   if (days <= 30) return `${days} days ago`
   return formatDay(iso)
 }
+
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+/** "Today, 3 December 2026", "Yesterday, 2 December 2026", otherwise "Thursday, 26 November 2026". UTC days, like the trip dates. */
+export function dayHeading(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso)
+  const date = `${d.getUTCDate()} ${LONG_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+  const days = Math.floor(now.getTime() / 86_400_000) - Math.floor(d.getTime() / 86_400_000)
+  if (days === 0) return `Today, ${date}`
+  if (days === 1) return `Yesterday, ${date}`
+  return `${WEEKDAYS[d.getUTCDay()]}, ${date}`
+}

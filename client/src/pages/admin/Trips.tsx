@@ -5,7 +5,7 @@ import { CarFilter } from '@/components/CarFilter'
 import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/Pagination'
 import { RetryMessage } from '@/components/RetryMessage'
-import { TripRow } from '@/components/TripRow'
+import { TripList } from '@/components/TripList'
 import { TripDetail, type Trip } from '@/components/TripDetail'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -31,8 +31,8 @@ export default function Trips() {
       <PageHeader title="Trips">
         {data && (
           <>
-            {q || carId ? 'Matching trips cover' : 'All drivers have covered'}{' '}
-            <span className="font-mono font-medium text-foreground">{data.totalMileage.toLocaleString()} km</span>
+            {data.total} {data.total === 1 ? 'trip' : 'trips'} {q || carId ? 'match' : 'recorded'}, {data.totalMileage.toLocaleString()} km
+            in total.
           </>
         )}
       </PageHeader>
@@ -74,17 +74,11 @@ export default function Trips() {
       ) : data.items.length === 0 ? (
         <p className="text-muted-foreground">{q || carId ? 'No trips match that search.' : 'No trips have been recorded yet.'}</p>
       ) : (
-        <ul className="space-y-3">
-          {data.items.map((t) => (
-            <li key={t._id}>
-              <TripRow
-                trip={t}
-                detail={`${t.driver?.name ?? 'Unknown driver'}, ${t.car ? `${t.car.name} ${t.car.plate}` : 'Unknown car'}`}
-                onOpen={setSelected}
-              />
-            </li>
-          ))}
-        </ul>
+        <TripList
+          trips={data.items}
+          detail={(t) => `${t.driver?.name ?? 'Unknown driver'}, ${t.car?.name ?? 'Unknown car'}`}
+          onOpen={setSelected}
+        />
       )}
 
       <Pagination page={page} total={data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} loading={isFetching} />

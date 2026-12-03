@@ -7,7 +7,8 @@ import { CarFilter } from '@/components/CarFilter'
 import { LoadingButton } from '@/components/LoadingButton'
 import { PageHeader } from '@/components/PageHeader'
 import { RetryMessage } from '@/components/RetryMessage'
-import { TripRow, carLabel } from '@/components/TripRow'
+import { TripList } from '@/components/TripList'
+import { carLabel } from '@/components/TripRow'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -106,13 +107,7 @@ export default function MyTrips() {
         <p className="text-muted-foreground">{carId ? 'You have no trips in that car.' : 'You have not recorded any trips yet.'}</p>
       ) : (
         <>
-          <ul className="space-y-3">
-            {data.items.map((t) => (
-              <li key={t._id}>
-                <TripRow trip={t} detail={carLabel(t.car)} onOpen={setSelected} />
-              </li>
-            ))}
-          </ul>
+          <TripList trips={data.items} detail={(t) => carLabel(t.car)} onOpen={setSelected} />
           <Pagination page={page} total={data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} loading={isFetching} />
         </>
       )}

@@ -78,7 +78,8 @@ describe('MyTrips', () => {
     expect(screen.getByText(/Toyota Fielder/)).toBeInTheDocument()
     expect(screen.getByText(/inactive/i)).toBeInTheDocument()
     expect(screen.getByText(/Total mileage travelled/)).toHaveTextContent('22 km')
-    expect(screen.getByText('12 Sep 2025')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Friday, 12 September 2025' })).toBeInTheDocument()
+    expect(screen.getByText('AGI 2489')).toBeInTheDocument()
   })
 })
 
