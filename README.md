@@ -63,8 +63,9 @@ npm test                  # both suites; the server needs the local mongod and e
 `render.yaml` defines one web service that builds the client and API and serves both. Set `MONGODB_URI` and
 `ADMIN_PASSWORD` (12+ characters) in the dashboard.
 
-Car photos are files on disk. Render's disk is wiped on each deploy, so attach a persistent disk and point
-`UPLOAD_DIR` at it (or move photos to object storage) before relying on them in production.
+Car photos use the private `dicomm-traffic` Supabase Storage bucket when `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` are set. Otherwise they use `UPLOAD_DIR` on disk. The Render Blueprint includes a paid
+persistent disk as a fallback; remove it and choose the free plan if you will always use Supabase Storage.
 
 ## Still to do
 

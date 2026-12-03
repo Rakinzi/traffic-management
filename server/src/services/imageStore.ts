@@ -34,3 +34,44 @@ export function diskImageStore(root: string): ImageStore {
     },
   };
 }
+
+/**
+ * Supabase Storage through its REST API, so no extra package is needed. The bucket stays private: photos are still
+ * served through the API's own login check, and only this server holds the service key.
+ */
+export function supabaseImageStore(opts: { url: string; serviceKey: string; bucket: string }, fetchFn: typeof fetch = fetch): ImageStore {
+  const base = `${opts.url.replace(/\/+$/, '')}/storage/v1/object/${encodeURIComponent(opts.bucket)}`;
+  const objectUrl = (key: string) => `${base}/${key.split('/').map(encodeURIComponent).join('/')}`;
+  const auth = { Authorization: `Bearer ${opts.serviceKey}`, apikey: opts.serviceKey };
+  const fail = async (what: string, res: Response) => new Error(`Supabase storage ${what} failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  return {
+    async put(key, data) {
+      const res = await fetchFn(objectUrl(key), {
+        method: 'POST',
+        headers: { ...auth, 'Content-Type': 'image/webp', 'x-upsert': 'true' },
+        body: new Uint8Array(data),
+      });
+      if (!res.ok) throw await fail('upload', res);
+    },
+    async get(key) {
+      const res = await fetchFn(objectUrl(key), { headers: auth });
+      // Supabase reports a missing object as 404, or as 400 with a "not found" body.
+      if (res.status === 404) return null;
+      if (res.status === 400 && /not.?found/i.test(await res.clone().text())) return null;
+      if (!res.ok) throw await fail('download', res);
+      return Buffer.from(await res.arrayBuffer());
+    },
+    async remove(key) {
+      const res = await fetchFn(objectUrl(key), { method: 'DELETE', headers: auth });
+      if (!res.ok && res.status !== 404) throw await fail('delete', res);
+    },
+  };
+}
+
+/** Supabase when configured, otherwise the local disk. */
+export function imageStoreFromEnv(env: NodeJS.ProcessEnv = process.env): ImageStore {
+  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+    return supabaseImageStore({ url: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY, bucket: env.SUPABASE_STORAGE_BUCKET ?? 'dicomm-traffic' });
+  }
+  return diskImageStore(env.UPLOAD_DIR ?? './uploads');
+}

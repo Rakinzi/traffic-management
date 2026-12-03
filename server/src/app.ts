@@ -2,7 +2,7 @@ import cookieParser from 'cookie-parser';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
-import { diskImageStore, type ImageStore } from './services/imageStore.js';
+import { imageStoreFromEnv, type ImageStore } from './services/imageStore.js';
 import { attachUser } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { carsRouter } from './routes/cars.js';
@@ -46,7 +46,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use('/api', attachUser);
   app.use('/api/auth', authRouter());
-  app.use('/api/cars', carsRouter(options.imageStore ?? diskImageStore(process.env.UPLOAD_DIR ?? './uploads')));
+  app.use('/api/cars', carsRouter(options.imageStore ?? imageStoreFromEnv()));
   app.use('/api/users', usersRouter());
   app.use('/api/clients', clientsRouter());
   app.use('/api/trips', tripsRouter());

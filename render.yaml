@@ -3,7 +3,7 @@ services:
   - type: web
     name: dicomm-traffic
     runtime: node
-    # A disk needs a paid plan. Without it, car photos vanish on every deploy.
+    # This paid disk is a fallback for car photos when Supabase Storage is not configured.
     plan: starter
     disk:
       name: uploads
@@ -21,6 +21,12 @@ services:
         value: /data/uploads
       - key: MONGODB_URI
         sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: dicomm-traffic
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_USERNAME
