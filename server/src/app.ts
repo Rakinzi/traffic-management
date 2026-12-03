@@ -33,10 +33,12 @@ export function createApp(options: AppOptions = {}): Express {
       contentSecurityPolicy: {
         directives: {
           ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-          // The trip form's map loads OpenStreetMap tiles.
-          'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org'],
+          // Map tiles: OpenStreetMap, with CARTO as the fallback.
+          'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://*.basemaps.cartocdn.com'],
         },
       },
+      // OpenStreetMap refuses tile requests that carry no Referer, so send the origin (never the path) to other sites.
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
   app.use(express.json({ limit: '100kb' }));
