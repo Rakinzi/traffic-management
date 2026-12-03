@@ -1,8 +1,14 @@
 # One Render web service: builds the React client, then the API, which also serves client/dist.
 services:
   - type: web
-    name: fleet-logbook
+    name: dicomm-traffic
     runtime: node
+    # A disk needs a paid plan. Without it, car photos vanish on every deploy.
+    plan: starter
+    disk:
+      name: uploads
+      mountPath: /data
+      sizeGB: 1
     buildCommand: npm ci --prefix client && npm run build --prefix client && npm ci --prefix server && npm run build --prefix server
     startCommand: node server/dist/index.js
     healthCheckPath: /api/health
@@ -11,6 +17,8 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
+      - key: UPLOAD_DIR
+        value: /data/uploads
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
