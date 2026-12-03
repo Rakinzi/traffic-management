@@ -3,6 +3,7 @@ import { homeFor, useAuth } from '@/auth/AuthProvider'
 import { AppShell } from '@/components/AppShell'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import ChangePassword from '@/pages/ChangePassword'
+import CarDetail from '@/pages/CarDetail'
 import Cars from '@/pages/admin/Cars'
 import AdminDashboard from '@/pages/admin/Dashboard'
 import Drivers from '@/pages/admin/Drivers'
@@ -31,6 +32,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/cars" element={<Cars />} />
+          <Route path="/admin/cars/:id" element={<CarDetail mode="admin" />} />
           <Route path="/admin/trips" element={<Trips />} />
           <Route path="/admin/drivers" element={<Drivers />} />
           <Route path="/admin/reports" element={<Reports />} />
@@ -40,6 +42,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DriverDashboard />} />
           <Route path="/vehicles" element={<Vehicles />} />
+          <Route path="/vehicles/:id" element={<CarDetail mode="driver" />} />
           <Route path="/trips/new" element={<NewTrip />} />
           <Route path="/trips" element={<MyTrips />} />
         </Route>

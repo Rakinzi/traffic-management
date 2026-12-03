@@ -3,10 +3,9 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Car } from '@/components/admin/CarFormDialog'
-import { CarPhoto } from '@/components/CarPhoto'
+import { CarCard } from '@/components/CarCard'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type Paginated } from '@/lib/api'
@@ -61,20 +60,18 @@ export default function Vehicles() {
       ) : data.items.length === 0 ? (
         <p className="text-muted-foreground">{q ? 'No vehicles match that search.' : 'No vehicles are available right now.'}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
           {data.items.map((c) => (
-            <Card key={c._id}>
-              <CardContent className="flex flex-col items-center gap-3 text-center">
-                <CarPhoto car={c} className="aspect-[4/3] w-full rounded-md" />
-                <div>
-                  <p className="font-medium">{c.name}</p>
-                  <p className="font-mono text-sm text-muted-foreground">{c.plate}</p>
-                </div>
+            <CarCard
+              key={c._id}
+              car={c}
+              to={`/vehicles/${c._id}`}
+              action={
                 <Button className="w-full" onClick={() => navigate(`/trips/new?car=${c._id}`)}>
                   Record journey
                 </Button>
-              </CardContent>
-            </Card>
+              }
+            />
           ))}
         </div>
       )}

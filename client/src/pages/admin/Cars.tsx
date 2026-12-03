@@ -1,26 +1,36 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { History, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CarFormDialog, type Car } from '@/components/admin/CarFormDialog'
 import { CarPhoto } from '@/components/CarPhoto'
+import type { CarWithUsage } from '@/components/CarCard'
+import { PlateChip } from '@/components/PlateChip'
+import { formatDay } from '@/lib/format'
 import { EntityTable, type Column } from '@/components/admin/EntityTable'
 import { HistorySheet } from '@/components/admin/HistorySheet'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { StatusDialog } from '@/components/admin/StatusDialog'
 import { Button } from '@/components/ui/button'
 
-const columns: Column<Car>[] = [
+const columns: Column<CarWithUsage>[] = [
   {
     header: 'Name',
     cell: (c) => (
       <span className="flex items-center gap-3">
         <CarPhoto car={c} className="size-10 rounded-md" />
-        <span className="font-medium">{c.name}</span>
+        <Link to={`/admin/cars/${c._id}`} className="font-medium hover:underline">
+          {c.name}
+        </Link>
       </span>
     ),
   },
-  { header: 'Plate', cell: (c) => <span className="font-mono">{c.plate}</span> },
+  { header: 'Plate', cell: (c) => <PlateChip plate={c.plate} /> },
   { header: 'Mileage', cell: (c) => <span className="font-mono">{c.currentMileage.toLocaleString()} km</span> },
+  {
+    header: 'Last driven',
+    cell: (c) => <span className="text-muted-foreground">{c.lastTripAt ? formatDay(c.lastTripAt) : 'Never'}</span>,
+  },
   { header: 'Status', cell: (c) => <StatusBadge active={c.isActive} />, badge: true },
 ]
 
@@ -40,7 +50,7 @@ export default function Cars() {
         </p>
       </div>
 
-      <EntityTable<Car>
+      <EntityTable<CarWithUsage>
         queryKey="cars"
         endpoint="/api/cars"
         columns={columns}

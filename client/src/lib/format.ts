@@ -15,3 +15,7 @@ export function changeLabel(current: number, previous: number): string {
   if (pct === 0) return 'Same as last month'
   return `${pct > 0 ? 'Up' : 'Down'} ${Math.abs(pct)}% on last month`
 }
+
+/** "20 Nov 2026", read in UTC for the same reason as shortDate. */
+export const formatDay = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
