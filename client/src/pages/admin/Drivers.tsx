@@ -115,10 +115,9 @@ export default function Drivers() {
         }
       >
         {counts
-          ? `${counts.all} ${counts.all === 1 ? 'person' : 'people'}, ${counts.inactive === 0 ? (counts.all === 1 ? 'active' : 'all active') : `${counts.active} active`}. `
+          ? `${counts.all} ${counts.all === 1 ? 'person' : 'people'}, ${counts.inactive === 0 ? (counts.all === 1 ? 'active' : 'both active') : `${counts.active} active`}. `
           : ''}
-        Deactivate people who have left: they lose access straight away, and their mileage history is kept. Delete is only for accounts with
-        no trips.
+        Deactivate people who have left: they lose access straight away, and their mileage history is kept.
       </PageHeader>
 
       <EntityTable<DriverRow>

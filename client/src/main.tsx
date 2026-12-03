@@ -6,6 +6,7 @@ import App from './App'
 import { AuthProvider } from './auth/AuthProvider'
 import { Toaster } from './components/ui/sonner'
 import './index.css'
+import { watchForUpdates } from './pwa'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })
 
@@ -21,3 +22,5 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 )
+
+watchForUpdates()

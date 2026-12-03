@@ -185,7 +185,7 @@ export function EntityTable<T>({
                 {c.header}
               </TableHead>
             ))}
-            {actions && <TableHead className={cn(head, 'text-right')}>Actions</TableHead>}
+            {actions && <TableHead className={cn(head, 'text-right', open && 'sr-only')}>Actions</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
