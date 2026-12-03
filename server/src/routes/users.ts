@@ -51,15 +51,33 @@ export function usersRouter(): Router {
       : {};
     const role = req.query.role === 'driver' || req.query.role === 'admin' ? { role: req.query.role } : {};
     const filter: Record<string, unknown> = { ...search, ...role, ...statusFilter(status) };
-    const [items, total] = await Promise.all([
+    // Counts for the All / Active / Inactive tabs follow the search and role but not the status tab, so they stay put.
+    const [items, total, byStatus] = await Promise.all([
       User.find(filter)
         .sort({ name: 1 })
         .skip((page - 1) * pageSize)
         .limit(pageSize)
         .lean(),
       User.countDocuments(filter),
+      User.aggregate<{ _id: boolean; n: number }>([{ $match: { ...search, ...role } }, { $group: { _id: '$isActive', n: { $sum: 1 } } }]),
     ]);
-    res.json(paginated(items.map(publicUser), total, page, pageSize));
+    // Trips and distance for the people on this page, from one grouped query.
+    const usage = await Trip.aggregate<{ _id: mongoose.Types.ObjectId; trips: number; km: number }>([
+      { $match: { driverId: { $in: items.map((u) => u._id) } } },
+      { $group: { _id: '$driverId', trips: { $sum: 1 }, km: { $sum: { $subtract: ['$endMileage', '$startMileage'] } } } },
+    ]);
+    const byUser = new Map(usage.map((u) => [String(u._id), u]));
+    const active = byStatus.find((g) => g._id === true)?.n ?? 0;
+    const inactive = byStatus.find((g) => g._id === false)?.n ?? 0;
+    res.json({
+      ...paginated(
+        items.map((u) => ({ ...publicUser(u), tripCount: byUser.get(String(u._id))?.trips ?? 0, totalKm: byUser.get(String(u._id))?.km ?? 0 })),
+        total,
+        page,
+        pageSize,
+      ),
+      counts: { all: active + inactive, active, inactive },
+    });
   });
 
   router.post('/', async (req, res) => {

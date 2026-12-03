@@ -139,3 +139,31 @@ describe('Admin Drivers', () => {
     expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual(['/api/users/u1', '/api/users/u2'])
   })
 })
+
+describe('Drivers list details', () => {
+  it('shows initials, each person\'s trips and distance, tab counts and a summary line', async () => {
+    mockApi({
+      'GET /api/users': () => ({
+        status: 200,
+        body: {
+          items: [
+            { ...users[0], tripCount: 1, totalKm: 15 },
+            { ...users[1], tripCount: 0, totalKm: 0 },
+          ],
+          total: 2,
+          page: 1,
+          pageSize: 20,
+          counts: { all: 2, active: 1, inactive: 1 },
+        },
+      }),
+    })
+    renderDrivers()
+    await screen.findByText('Tinashe Karodza')
+    expect(screen.getByText('TK')).toBeInTheDocument()
+    expect(screen.getByText(/1 trip,/)).toHaveTextContent('1 trip, 15 km')
+    expect(screen.getByText('No trips')).toBeInTheDocument()
+    expect(screen.getByText(/2 people, 1 active\./)).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Status filter' })).getByRole('button', { name: /Inactive\s*1/ })).toBeInTheDocument()
+    expect(screen.getByText('Sorted by name')).toBeInTheDocument()
+  })
+})

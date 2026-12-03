@@ -43,6 +43,8 @@ interface Props<T> {
   noun?: string
   /** Shown at the right of the footer, e.g. "Sorted by name, A to Z". */
   sortedBy?: string
+  /** panel: everything in one bordered box. open: no box, underline tabs and plain headings (the Drivers look). */
+  variant?: 'panel' | 'open'
   /** Called with the status counts whenever the server sends them (the page heading shows the total). */
   onCounts?: (counts: Counts) => void
   /** When given, a Grid/List switch appears and Grid shows one of these per row. The choice is remembered per list. */
@@ -76,6 +78,7 @@ export function EntityTable<T>({
   renderCard,
   noun = 'rows',
   sortedBy,
+  variant = 'panel',
   onCounts,
 }: Props<T>) {
   const [page, setPage] = useState(1)
@@ -93,6 +96,9 @@ export function EntityTable<T>({
     }
   }
   const grid = !!renderCard && view === 'grid'
+  const open = variant === 'open'
+  // Between the toolbar and what follows: a rule in the panel look; the open look already has one under its tabs.
+  const sep = open ? '' : 'border-t'
   const searchRef = useRef<HTMLInputElement>(null)
   // Press / to jump to the search box, unless you are already typing somewhere.
   useEffect(() => {
@@ -165,24 +171,21 @@ export function EntityTable<T>({
     </ul>
   )
 
+  const head = open
+    ? 'h-12 px-2 text-sm font-medium text-muted-foreground'
+    : 'h-11 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground'
+  const cell = open ? 'px-2 py-4' : 'px-4 py-3'
   const table = (
     <div className={cn('transition-opacity', query.isFetching && 'opacity-60')}>
       <Table>
-        <TableHeader className="bg-muted/40">
+        <TableHeader className={open ? undefined : 'bg-muted/40'}>
           <TableRow className="hover:bg-transparent">
             {columns.map((c) => (
-              <TableHead
-                key={c.header}
-                className={cn('h-11 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground', c.className)}
-              >
+              <TableHead key={c.header} className={cn(head, c.className)}>
                 {c.header}
               </TableHead>
             ))}
-            {actions && (
-              <TableHead className="h-11 px-4 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Actions
-              </TableHead>
-            )}
+            {actions && <TableHead className={cn(head, 'text-right')}>Actions</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -196,11 +199,11 @@ export function EntityTable<T>({
             items.map((row) => (
               <TableRow key={rowKey(row)}>
                 {columns.map((c) => (
-                  <TableCell key={c.header} className={cn('px-4 py-3', c.className)}>
+                  <TableCell key={c.header} className={cn(cell, c.className)}>
                     {c.cell(row)}
                   </TableCell>
                 ))}
-                {actions && <TableCell className="px-4 py-3 text-right">{actions(row)}</TableCell>}
+                {actions && <TableCell className={cn(cell, 'text-right')}>{actions(row)}</TableCell>}
               </TableRow>
             ))
           )}
@@ -211,10 +214,13 @@ export function EntityTable<T>({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-          <div className="relative w-full md:max-w-sm md:flex-1">
-            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div className={open ? undefined : 'overflow-hidden rounded-xl border bg-card'}>
+        <div className={open ? 'flex flex-wrap items-center gap-x-8 gap-y-3 border-b' : 'flex flex-wrap items-center gap-3 p-3 sm:p-4'}>
+          <div className={cn('relative w-full md:max-w-sm md:flex-1', open && 'pb-3')}>
+            <Search
+              aria-hidden
+              className={cn('pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground', open && '-mt-1.5')}
+            />
             <Input
               ref={searchRef}
               value={search}
@@ -225,42 +231,70 @@ export function EntityTable<T>({
             />
             <kbd
               aria-hidden
-              className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 text-xs text-muted-foreground md:block"
+              className={cn(
+                'pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 text-xs text-muted-foreground md:block',
+                open && '-mt-1.5',
+              )}
             >
               /
             </kbd>
           </div>
-          <div
-            className="grid flex-1 grid-cols-3 gap-1 rounded-lg bg-muted p-1 md:flex md:flex-none"
-            role="group"
-            aria-label="Status filter"
-          >
-            {FILTERS.map((f) => (
-              <Button
-                key={f.value}
-                size="sm"
-                variant="ghost"
-                className={status === f.value ? SELECTED : 'text-muted-foreground'}
-                aria-pressed={status === f.value}
-                onClick={() => {
-                  setStatus(f.value)
-                  setPage(1)
-                }}
-              >
-                {f.label}
-                {counts && (
-                  <span
-                    className={cn(
-                      'rounded-full px-1.5 text-xs tabular-nums',
-                      status === f.value ? 'bg-foreground text-background' : 'bg-background text-muted-foreground',
-                    )}
-                  >
-                    {counts[f.value]}
-                  </span>
-                )}
-              </Button>
-            ))}
-          </div>
+          {open ? (
+            <div className="flex items-stretch gap-6 self-stretch" role="group" aria-label="Status filter">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={status === f.value}
+                  onClick={() => {
+                    setStatus(f.value)
+                    setPage(1)
+                  }}
+                  className={cn(
+                    '-mb-px inline-flex items-center gap-2 border-b-2 px-0.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                    status === f.value
+                      ? 'border-foreground text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {f.label}
+                  {counts && <span className="font-normal tabular-nums text-muted-foreground">{counts[f.value]}</span>}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div
+              className="grid flex-1 grid-cols-3 gap-1 rounded-lg bg-muted p-1 md:flex md:flex-none"
+              role="group"
+              aria-label="Status filter"
+            >
+              {FILTERS.map((f) => (
+                <Button
+                  key={f.value}
+                  size="sm"
+                  variant="ghost"
+                  className={status === f.value ? SELECTED : 'text-muted-foreground'}
+                  aria-pressed={status === f.value}
+                  onClick={() => {
+                    setStatus(f.value)
+                    setPage(1)
+                  }}
+                >
+                  {f.label}
+                  {counts && (
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 text-xs tabular-nums',
+                        status === f.value ? 'bg-foreground text-background' : 'bg-background text-muted-foreground',
+                      )}
+                    >
+                      {counts[f.value]}
+                    </span>
+                  )}
+                </Button>
+              ))}
+            </div>
+          )}
           {renderCard && (
             <div className="ml-auto flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="View">
               {(
@@ -288,17 +322,17 @@ export function EntityTable<T>({
         </div>
 
         {query.isPending && grid ? (
-          <div role="status" aria-label="Loading" className="grid gap-4 border-t p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div role="status" aria-label="Loading" className={cn('grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3', sep)}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <Skeleton key={i} className="h-72" />
             ))}
           </div>
         ) : query.isPending ? (
-          <div className="border-t">
+          <div className={sep}>
             <TableSkeleton rows={6} cols={columns.length + (actions ? 1 : 0)} />
           </div>
         ) : query.isError ? (
-          <div role="alert" className="flex items-center gap-3 border-t p-4 text-sm text-destructive">
+          <div role="alert" className={cn('flex items-center gap-3 p-4 text-sm text-destructive', sep)}>
             Could not load this list.
             <LoadingButton size="sm" variant="outline" onClick={() => query.refetch()}>
               Try again
@@ -306,26 +340,35 @@ export function EntityTable<T>({
           </div>
         ) : grid ? (
           items.length === 0 ? (
-            <p className="border-t py-10 text-center text-muted-foreground">Nothing matches these filters.</p>
+            <p className={cn('py-10 text-center text-muted-foreground', sep)}>Nothing matches these filters.</p>
           ) : (
-            <ul
-              className={cn('grid gap-4 border-t p-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3', query.isFetching && 'opacity-60')}
-            >
+            <ul className={cn('grid gap-4 p-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3', sep, query.isFetching && 'opacity-60')}>
               {items.map((row) => (
                 <li key={rowKey(row)}>{renderCard!(row)}</li>
               ))}
             </ul>
           )
         ) : (
-          <div className="border-t">{phone ? phoneCards : table}</div>
+          <div className={sep}>{phone ? phoneCards : table}</div>
         )}
 
         {query.data && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground">
-            <span>
-              Showing {shown.toLocaleString()} of {query.data.total.toLocaleString()} {noun}
-            </span>
-            {sortedBy && <span>{sortedBy}</span>}
+          <div
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground',
+              open ? 'py-4' : 'border-t px-4 py-3',
+            )}
+          >
+            {open ? (
+              sortedBy && <span>{sortedBy}</span>
+            ) : (
+              <>
+                <span>
+                  Showing {shown.toLocaleString()} of {query.data.total.toLocaleString()} {noun}
+                </span>
+                {sortedBy && <span>{sortedBy}</span>}
+              </>
+            )}
           </div>
         )}
       </div>
